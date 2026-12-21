@@ -1,5 +1,5 @@
 // Archipel : fonctionne hors ligne (réseau d'abord avec délai court, sinon cache)
-const CACHE = 'archipel-v13';
+const CACHE = 'ilomer-v15';
 const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
