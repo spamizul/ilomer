@@ -447,6 +447,16 @@ canvas.interieur{display:block;width:min(100%, 300px);height:auto;aspect-ratio:3
 #gxPopC{background:var(--surface);border:2px solid rgba(240,184,80,.45);border-radius:22px;padding:18px;max-width:360px;width:100%;text-align:center}
 #gxPopC h2{margin:0 0 6px;font-family:var(--f-display);font-size:22px}
 #gxPopC p{font-size:16px;line-height:1.4;margin:6px 0 12px}
+#gxPopC .gx-btns{flex-wrap:wrap}#gxPopC .gx-btns .gx-big{flex:1 1 40%}
+.gx-back{border:0;background:none;color:inherit;opacity:.75;font:inherit;padding:0 0 6px}
+.gx-ilob{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0 10px}.gx-ilob button{padding:10px 6px;border:0;border-radius:12px;background:#f2e6c8;color:#4a3528;font:inherit;font-weight:700;font-size:14px}
+.gx-hab{display:flex;gap:10px;align-items:flex-start;background:rgba(255,255,255,.07);border-radius:12px;padding:8px;margin:6px 0}.gx-hab img{width:44px;height:44px;image-rendering:pixelated;border-radius:8px;background:#f2e6c8}.gx-hab .gx-claim,.gx-hab .gx-skip{margin:6px 6px 0 0}
+.gx-skip{border:0;border-radius:10px;padding:6px 10px;background:rgba(255,255,255,.14);color:inherit;font:inherit;font-size:13px}
+.gx-cs{font-size:11px}.gx-claim:disabled{opacity:.45}
+.gx-prods{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0}.gx-prods div{background:#faf4e6;color:#4a3528;border-radius:10px;padding:6px;text-align:center}.gx-prods span{font-size:22px;display:block}.gx-prods small{display:block;font-size:11px;opacity:.7}
+.gx-cols{display:flex;gap:6px;justify-content:center;margin:4px 0 10px}.gx-col{width:30px;height:30px;border-radius:50%;border:3px solid transparent}.gx-col.on{border-color:#4a3528;box-shadow:0 0 0 2px #fff}
+#gxSheetC h3{margin:12px 0 4px;font-size:15px}
+.gx-alb .gx-claim{margin-top:4px;padding:4px 8px}
 .gx-albbtn{display:block;width:100%;margin:6px 0 10px;padding:10px;border:0;border-radius:12px;background:#f2e6c8;color:#4a3528;font:inherit;font-weight:700}
 .gx-tabs{display:flex;gap:6px;margin:4px 0 10px}.gx-tab{flex:1;padding:7px 4px;border:0;border-radius:10px;background:#efe6d4;color:#4a3528;font:inherit;font-size:13px}.gx-tab.on{background:#4a3528;color:#fff}.gx-tab small{display:block;opacity:.75}
 .gx-alb{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.gx-alb>div{background:#faf4e6;color:#4a3528;border-radius:10px;padding:6px;text-align:center;font-size:12px}.gx-alb img{width:48px;height:48px;image-rendering:pixelated;display:block;margin:0 auto 4px}.gx-alb b{display:block}.gx-alb small{display:block;opacity:.7;font-size:11px;line-height:1.25}.gx-alb .no img{filter:brightness(0) opacity(.3)}.gx-alb .no{background:#efe6d4}
@@ -5125,7 +5135,7 @@ const pick = a => a[(Math.random()*a.length)|0];
 function villRegister(){ for (const [id, v] of Object.entries(S.vill || {})){ PEOPLE[id] = v; if (v.presente === undefined) v.presente = true; } }   // ceux d'avant se sont déjà présentés
 function villCount(){ return Object.keys(S.vill || {}).length; }
 /* combien de gens le village accueille : un premier tout de suite, puis un de plus tous les 2 de bonheur */
-const villCap = () => 2 + bonheur();   /* Archipel : les gens viennent plus vite */
+const villCap = () => 2 + bonheur() + (window.gxCapBonus ? gxCapBonus() : 0);   /* Archipel : les gens viennent plus vite */
 const enAttente = () => (S.waitHouse || []).filter(w => !hasHouse(w) && S.tents[w] != null);
 function wantHouse(w, first){ S.waitHouse = (S.waitHouse || []).filter(x => x !== w); if (first) S.waitHouse.unshift(w); else S.waitHouse.push(w); }
 function villTick(){
@@ -5222,7 +5232,7 @@ function gaspOpen(){
   const box = $('bExtra'); box.innerHTML = '';
   const deals = [{pay:{k:3}, get:{b:5}}, {pay:{k:3}, get:{p:4}}, {pay:{poisson:5}, get:{k:3}}];   // il achète aussi tes poissons
   if (g.dem != null && !g.demFait){ const d = DEMANDES_CONTINENT[g.dem]; deals.push({pay:d.pay, get:d.get, t:d.t, dem:true}); }
-  { const fait = g.raresFaits || (g.raresFaits = []); for (const r of (g.rares || (g.rare ? [g.rare] : []))) if (r[0] !== 'J' && !fait.includes(r[0])) deals.push({pay:{k:r[1]}, alt:{pieces:r[1]*3}, plan:r[0]}); }
+  { const fait = g.raresFaits || (g.raresFaits = []); for (const r of (g.rares || (g.rare ? [g.rare] : []))) if (r[0] !== 'J' && !fait.includes(r[0])) deals.push({pay:{k:r[1]}, plan:r[0]}); }
   const liste = document.createElement('div'); liste.className = 'troc';
   const dessiner = () => {
     liste.innerHTML = '';
@@ -7840,7 +7850,7 @@ function ricoJouer(){
 (function(){
 const D = document, el = id => D.getElementById(id);
 const rint = n => (Math.random()*n)|0, rpick = a => a[rint(a.length)], clampG = (v, a, b) => v < a ? a : v > b ? b : v;
-RES.pieces = ['🪙', 'pièce', 'pièces'];
+/* ilomer : une seule monnaie, les coquillages 🐚 */
 
 /* ---------- les petits dessins (brocante, pierres gravées) ---------- */
 const SPAL = {k:'#1b1b2a',w:'#f4efe6',y:'#f7d26a',o:'#e8913a',r:'#d9534f',p:'#e58fb0',b:'#6aa9e0',n:'#2f4c7a',g:'#6fbf5a',d:'#3a7d44',
@@ -7895,7 +7905,7 @@ TOOLS.push({id:BROC, kind:'obj', name:'Brocante', group:'Village'});
 TOOLS.push({id:TOUR, kind:'obj', name:'Vieille tour', group:'Nature'});
 for (const [key, ch] of Object.entries(ITEM)) TOOLS.push({id:ch, kind:'obj', name:CHN[key[0]][+key[1] - 1], group:'Brocante'});
 COST[BROC] = {b:12, p:8};
-Object.assign(COST, {'ê':{p:4, pieces:10}, 'Q':{p:3, pieces:5}, 'O':{b:4, pieces:8}, 'j':{b:6, pieces:15}, 'd':{b:4, pieces:20}});
+Object.assign(COST, {'ê':{p:4, k:4}, 'Q':{p:3, k:2}, 'O':{b:4, k:3}, 'j':{b:6, k:6}, 'd':{b:4, k:8}});
 HAUT1.add(BROC); HAUT1.add(TOUR); HAUT2.add(TOUR);
 PROTEGE[TOUR] = '🗼 La vieille tour. On n’y touche pas !';
 PROTEGE[BROC] = '🏺 La brocante. Touche-la avec la main ✋ pour y entrer.';
@@ -8056,14 +8066,14 @@ function creuser(i){
   gxPop(`<img class="gx-pp" src="${lentilleURL()}"><p>${n < 3 ? 'Tu creuses sous la croix… Un éclat de verre épais, taillé comme un bijou.' : 'Le dernier morceau ! Les trois éclats s’emboîtent parfaitement.'}</p><p class="gx-sm">${n < 3 ? `Fragments : ${n}/3` : 'Il faut le rapporter à la tour.'}</p>`);
 }
 function finMystere(){
-  const m = myst(); m.lit = true; S.bonheur = bonheur() + 5; S.res.pieces = (S.res.pieces || 0) + 50; sacAjoute('ɱ');
+  const m = myst(); m.lit = true; S.bonheur = bonheur() + 5; S.res.k = (S.res.k || 0) + 20; sacAjoute('ɱ');
   for (const f of S.fogs) if (f.key === 'brume'){ f.to = 0; }
   save(); forceDraw = true; renderRes(true);
   const pages = [
     [lentilleURL(), 'Tu remontes l’escalier de la tour et tu poses la lentille tout en haut.'],
     [lentilleURL(), 'Le soir venu, une lumière s’allume. Elle balaie la mer, très loin, jusqu’au bout de l’archipel.'],
     [carteURL(), 'Au dos de la carte, quelques mots : « Je n’ai éteint la tour que pour que la brume garde nos îles. Rallume-la quand elles revivront. »'],
-    [doorURL(), 'Sur toutes les îles, les gens sortent pour regarder. Cette fois, plus besoin de cacher l’archipel : il est vivant. ☀️ +5 · +50 🪙 · une fontaine aux coquillages 🎒']
+    [doorURL(), 'Sur toutes les îles, les gens sortent pour regarder. Cette fois, plus besoin de cacher l’archipel : il est vivant. ☀️ +5 · +20 🐚 · une fontaine aux coquillages 🎒']
   ];
   const show = k => gxPop(`<img class="gx-pp" src="${pages[k][0]}"><p>${pages[k][1]}</p>`, [[k < pages.length - 1 ? 'Suite' : 'Fin', 'ok', k < pages.length - 1 ? () => show(k + 1) : null]]);
   show(0);
@@ -8139,7 +8149,7 @@ function palierTick(){
 }
 
 /* ---------- les métiers : chacun récolte de son côté ---------- */
-const JOBS = {b:['🪓', 'Bûcheron'], p:['⛏️', 'Carrier'], w:['🌾', 'Fermier'], poisson:['🎣', 'Pêcheur'], pieces:['🧺', 'Marchand']};
+const JOBS = {b:['🪓', 'Bûcheron'], p:['⛏️', 'Carrier'], w:['🌾', 'Fermier'], poisson:['🎣', 'Pêcheur'], k:['🧺', 'Marchand']};
 const metiers = () => S.metier || (S.metier = {});
 const villois = () => Object.keys(S.vill || {}).filter(id => hasHouse(id));
 function jobYield(job){
@@ -8147,7 +8157,7 @@ function jobYield(job){
   if (job === 'p') return S.isles.carriere && isleOpen('carriere') ? 3 : 2;
   if (job === 'w'){ const f = cntG('k'); return f ? Math.min(6, 1 + Math.ceil(f/3)) : 0; }
   if (job === 'poisson') return cntG('q') ? 2 : 0;
-  if (job === 'pieces') return cnt(BROC) || cnt('9') ? 3 : 1;
+  if (job === 'k') return (cnt(BROC) || cnt('9') ? 1 : 0) + (grandFait('halle') ? 1 : 0);
   return 0;
 }
 const PROD_MS = 90000;
@@ -8165,6 +8175,7 @@ function openVillage(){
   let h = `<h2>${tierName()} · ☀️ ${bonheur()}</h2>`;
   h += `<div class="gx-card"><b>Palier : ${cur ? cur.nom : '—'}</b>${nx ? `<div class="gx-sm">Prochain : <b>${nx.nom}</b> — ${nx.need || ''} (maisons : ${maisonsIle()} · ☀️ ${bonheur()})</div>` : '<div class="gx-sm">Tous les paliers sont atteints !</div>'}</div>`;
   h += `<button type="button" class="gx-albbtn" data-album="1">📖 L’album · ${(S.gxAlb ? S.gxAlb.pl.length + S.gxAlb.coq.length + S.gxAlb.got.length : 0)}/${PLANTES.length + COQS.length + GASPARD_RARE.length}</button>`;
+  h += iloBoutons() + cmdHTML() + chantiersHTML();
   h += feteBouton();
   h += defisHTML();
   const vs = villois();
@@ -8178,7 +8189,7 @@ function openVillage(){
   if (!m.clues.length) h += `<p class="gx-sm">Rien pour l’instant… Les ronces cachent peut-être quelque chose.</p>`;
   else h += `<div class="gx-clues">${m.clues.map(c => `<img src="${clueURL(c)}" data-c="${c}">`).join('')}</div>` + (m.clues.includes('page') || m.placed.length ? `<div class="gx-door"><img src="${doorURL()}">${m.carte ? `<img src="${carteURL()}"><img src="${lentilleURL()}">` : ''}</div>` : '') +
     (m.carte && !m.lit ? `<p class="gx-sm">Fragments de la lentille : ${(m.frags || []).length}/3</p>` : m.lit ? '<p class="gx-sm">✨ La tour brille sur l’archipel.</p>' : '');
-  h += `<p class="gx-sm">🪙 Pièces : ${S.res.pieces || 0}</p>`;
+  h += `<p class="gx-sm">🐚 Coquillages : ${S.res.k || 0}</p>`;
   gxSheet(h);
 }
 el('gxSheetC').addEventListener('click', e => {
@@ -8204,19 +8215,19 @@ function newOrder(){ const L = palierN(), c = rpick(['L','H','V','T']), l = clam
 function fillOrders(){ const B = bst(); while (B.orders.length < 3) B.orders.push(newOrder()); }
 const findItem = (c, l) => bst().cells.findIndex(x => x && x.c === c && x.l === l);
 function renderOrders(){
-  el('gxOrders').innerHTML = bst().orders.map((o, i) => `<button type="button" class="gx-ord" data-o="${i}"><span class="gx-who">${o.who}</span><img src="${sprURL(o.c + o.l, 44)}"><span>${CHN[o.c][o.l - 1]}</span><span class="gx-sm">+${o.l*3} 🪙${o.l >= 4 ? ' · ☀️' : ''}</span></button>`).join('');
+  el('gxOrders').innerHTML = bst().orders.map((o, i) => `<button type="button" class="gx-ord" data-o="${i}"><span class="gx-who">${o.who}</span><img src="${sprURL(o.c + o.l, 44)}"><span>${CHN[o.c][o.l - 1]}</span><span class="gx-sm">+${o.l} 🐚${o.l >= 4 ? ' · ☀️' : ''}</span></button>`).join('');
   renderOrdersState();
 }
 function renderOrdersState(){ D.querySelectorAll('.gx-ord').forEach(b => { const o = bst().orders[+b.dataset.o]; if (o) b.classList.toggle('can', findItem(o.c, o.l) >= 0); }); }
 el('gxOrders').addEventListener('click', e => {
   const b = e.target.closest('.gx-ord'); if (!b) return; const B = bst(), i = +b.dataset.o, o = B.orders[i], k = findItem(o.c, o.l);
   if (k < 0) return toast('Il te faut : ' + CHN[o.c][o.l - 1], 1800);
-  B.cells[k] = null; S.res.pieces = (S.res.pieces || 0) + o.l*3; statUp('ordres');
-  if (o.l >= 4){ S.bonheur = bonheur() + 1; toast(`+${o.l*3} 🪙 et ☀️ +1 : ${o.who} est ravi·e !`, 2600); } else toast(`+${o.l*3} 🪙`, 1500);
+  B.cells[k] = null; S.res.k = (S.res.k || 0) + o.l; statUp('ordres');
+  if (o.l >= 4){ S.bonheur = bonheur() + 1; toast(`+${o.l} 🐚 et ☀️ +1 : ${o.who} est ravi·e !`, 2600); } else toast(`+${o.l} 🐚`, 1500);
   B.orders.splice(i, 1); B.orders.push(newOrder()); if (bsel === k) bsel = -1; renderOrders(); bInfo(); bRender(); save();
 });
 function spawnItem(){
-  const B = bst(); if (B.e <= 0){ bsel = -1; bInfo(); return toast('Plus d’énergie… +1 toutes les 30 s, ou recharge avec 10 🪙', 2200); }
+  const B = bst(); if (B.e <= 0){ bsel = -1; bInfo(); return toast('Plus d’énergie… +1 toutes les 30 s, ou recharge avec 5 🐚', 2200); }
   let best = -1, bd = 1e9; for (let i = 1; i < 30; i++){ if (B.cells[i]) continue; const d = Math.hypot(i % 5, Math.floor(i/5)); if (d < bd){ bd = d; best = i; } }
   if (best < 0) return toast('Plateau plein ! Vends ou envoie des objets.', 2000);
   if (B.e === 30) B.eT = Date.now(); B.e--; B.spawns++;
@@ -8225,18 +8236,18 @@ function spawnItem(){
 }
 function bInfo(){
   const nm = el('gxBName'), bt = el('gxBBtns'), it = bsel >= 0 ? bst().cells[bsel] : null;
-  if (!it){ nm.textContent = 'Touche le carton pour trier'; bt.innerHTML = bst().e < 10 ? '<button type="button" data-x="recharge">⚡ +30 · 10 🪙</button>' : ''; return; }
+  if (!it){ nm.textContent = 'Touche le carton pour trier'; bt.innerHTML = bst().e < 10 ? '<button type="button" data-x="recharge">⚡ +30 · 5 🐚</button>' : ''; return; }
   if (it.c === 'M'){ nm.textContent = 'Une pierre… gravée ?'; bt.innerHTML = '<button type="button" class="ok" data-x="clue">La garder</button>'; return; }
   nm.innerHTML = `${CHN[it.c][it.l - 1]} <span class="gx-sm">niv. ${it.l}</span>`;
-  bt.innerHTML = (it.l >= 3 ? '<button type="button" class="ok" data-x="send">🎒 Au sac</button>' : '') + `<button type="button" data-x="sell">Vendre +${it.l} 🪙</button>`;
+  bt.innerHTML = (it.l >= 3 ? '<button type="button" class="ok" data-x="send">🎒 Au sac</button>' : '') + `<button type="button" data-x="sell">Vendre +${Math.ceil(it.l/2)} 🐚</button>`;
 }
 el('gxBBtns').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.x === 'recharge'){ if ((S.res.pieces || 0) < 10) return toast('Il faut 10 🪙.', 1500); S.res.pieces -= 10; bst().e = 30; bst().eT = Date.now(); brocTick(); bInfo(); save(); return toast('⚡ Énergie pleine !', 1200); }
+  if (b.dataset.x === 'recharge'){ if ((S.res.k || 0) < 5) return toast('Il faut 5 🐚.', 1500); S.res.k -= 5; bst().e = 30; bst().eT = Date.now(); brocTick(); bInfo(); save(); return toast('⚡ Énergie pleine !', 1200); }
   if (bsel < 0) return; const B = bst(), it = B.cells[bsel]; if (!it) return;
   if (b.dataset.x === 'clue'){ B.cells[bsel] = null; bsel = -1; bInfo(); bRender(); findClue('fleur'); return; }
   if (b.dataset.x === 'send'){ sacAjoute(ITEM[it.c + it.l]); B.cells[bsel] = null; toast('🎒 Rangé dans ton sac à dos : pose-le sur ton île !', 2200); }
-  if (b.dataset.x === 'sell'){ S.res.pieces = (S.res.pieces || 0) + it.l; B.cells[bsel] = null; toast(`+${it.l} 🪙`, 1200); }
+  if (b.dataset.x === 'sell'){ S.res.k = (S.res.k || 0) + Math.ceil(it.l/2); B.cells[bsel] = null; toast(`+${Math.ceil(it.l/2)} 🐚`, 1200); }
   bsel = -1; bInfo(); renderOrdersState(); bRender(); save();
 });
 function cellAtB(x, y){ const r = bc.getBoundingClientRect(), i = Math.floor((x - r.left)/BCELL), j = Math.floor((y - r.top)/BCELL); return (i < 0 || j < 0 || i > 4 || j > 5) ? -1 : j*5 + i; }
@@ -8289,9 +8300,9 @@ function remplirMaisons(){
 }
 /* ---------- on branche tout ça sur le moteur ---------- */
 const _tick = tick;
-tick = function(){ _tick(); try { palierMigre(); palierTick(); prodTick(); brocTick(); remplirMaisons(); gaspardCheck(); croixTick(); ruinesTick(); rangTick(); if (palierN() >= 4) defisTick(); noelTick(); planteTick(); tempeteTick(); feteTick(); animauxTick(); } catch(e){ console.warn(e); } const vb = el('gxVillBtn'); if (vb) vb.hidden = !S.started; };
+tick = function(){ _tick(); try { palierMigre(); palierTick(); prodTick(); brocTick(); remplirMaisons(); gaspardCheck(); croixTick(); ruinesTick(); rangTick(); if (palierN() >= 4) defisTick(); noelTick(); planteTick(); tempeteTick(); feteTick(); animauxTick(); iloTick(); } catch(e){ console.warn(e); } const vb = el('gxVillBtn'); if (vb) vb.hidden = !S.started; };
 const _renderRes = renderRes;
-renderRes = function(bump){ _renderRes(bump); const vb = el('gxVillBtn'); if (vb && S && S.res) vb.innerHTML = '🏘️' + (S.res.pieces ? `<small class="gx-coin">🪙${S.res.pieces}</small>` : ''); };
+renderRes = function(bump){ _renderRes(bump); const vb = el('gxVillBtn'); if (vb && S && S.res) vb.innerHTML = '🏘️'; };
 /* ---------- la course de voiliers (le club de voile) ---------- */
 const CLUB = 'ʀ';
 TOOLS.push({id:CLUB, kind:'obj', name:'Club de voile', group:'Village'});
@@ -8425,14 +8436,14 @@ function blip(){ race.flash = 0.6; }
 function placeOf(b){ const c = race.c; const score = o => o.done ? 1e6 - o.time : o.nb*1000 - Math.hypot(o.x - nextPt(o)[0], o.y - nextPt(o)[1]); return race.boats.filter(o => o !== b && score(o) > score(b)).length + 1; }
 function finishRace(abandon){
   race.done = true; const c = race.c, me = race.me, pos = abandon ? 4 : race.res.indexOf(me) + 1, R_ = rS(); if (!abandon){ statUp('races'); if (pos === 1) statUp('golds'); }
-  const m = Math.min(pos - 1, 3); let gain = [15, 10, 6, 2][m], extra = '';
+  const m = Math.min(pos - 1, 3); let gain = [6, 4, 2, 1][m], extra = '';
   if (!abandon){ if (R_.medals[c.id] == null || m < R_.medals[c.id]) R_.medals[c.id] = m; if (!R_.best[c.id] || me.time < R_.best[c.id]) R_.best[c.id] = me.time; }
   if (m === 0 && !R_.gold[c.id]){ R_.gold[c.id] = 1; S.bonheur = bonheur() + 1; extra = '<p>☀️ +1 : tout le village est venu t’applaudir !</p>'; }
-  S.res.pieces = (S.res.pieces || 0) + gain; save();
+  S.res.k = (S.res.k || 0) + gain; save();
   setTimeout(() => {
     el('gxRMsg').hidden = false;
     el('gxRMsg').innerHTML = `<h2>${abandon ? 'Le vent est tombé…' : MEDAL[m] + ' ' + (pos === 1 ? 'Victoire !' : pos + 'e place')}</h2>` +
-      (abandon ? '' : `<p>Temps : <b>${fmtT(me.time)}</b>${R_.best[c.id] === me.time ? ' · record !' : ''}</p>`) + `<p>+${gain} 🪙</p>` + extra +
+      (abandon ? '' : `<p>Temps : <b>${fmtT(me.time)}</b>${R_.best[c.id] === me.time ? ' · record !' : ''}</p>`) + `<p>+${gain} 🐚</p>` + extra +
       (k1Unlocked(race.k) ? `<p class="gx-sm">🔓 Nouveau parcours : ${COURSES[race.k + 1].nom}</p>` : '') +
       `<div class="gx-btns"><button type="button" class="gx-big" data-a="menu">Parcours</button><button type="button" class="gx-big ok" data-a="again">Rejouer</button></div>`;
   }, abandon ? 0 : 1300);
@@ -8666,19 +8677,19 @@ const jourKey = () => new Date().toDateString();
 /* au marché : acheter ce qui manque */
 const MARCHE = [[{b:5}, 4], [{p:5}, 4], [{w:3}, 3], [{a:3}, 5], [{v:3}, 3]];
 function openMarche(){
-  const row = MARCHE.map(([get, prix], k) => `<button type="button" class="gx-big gx-buy" data-m="${k}"${(S.res.pieces || 0) < prix ? ' disabled' : ''}>${resTxt(get)} <span>${prix} 🪙</span></button>`).join('');
-  gxPop(`<h2>🧺 Le marché</h2><p class="gx-sm">Tu as ${S.res.pieces || 0} 🪙.</p><div class="gx-buys">${row}</div>`, [['Fermer', '', null]]);
-  el('gxPopC').querySelectorAll('.gx-buy').forEach(b => b.onclick = () => { const [get, prix] = MARCHE[+b.dataset.m]; if ((S.res.pieces || 0) < prix) return;
-    S.res.pieces -= prix; gain(get); save(); toast('🧺 ' + resTxt(get) + ' !', 1200); openMarche(); });
+  const row = MARCHE.map(([get, prix], k) => `<button type="button" class="gx-big gx-buy" data-m="${k}"${(S.res.k || 0) < prix ? ' disabled' : ''}>${resTxt(get)} <span>${prix} 🐚</span></button>`).join('');
+  gxPop(`<h2>🧺 Le marché</h2><p class="gx-sm">Tu as ${S.res.k || 0} 🐚.</p><div class="gx-buys">${row}</div>`, [['🧺 Vendre mes produits', 'ok', () => openProduits()], ['Fermer', '', null]]);
+  el('gxPopC').querySelectorAll('.gx-buy').forEach(b => b.onclick = () => { const [get, prix] = MARCHE[+b.dataset.m]; if ((S.res.k || 0) < prix) return;
+    S.res.k -= prix; gain(get); save(); toast('🧺 ' + resTxt(get) + ' !', 1200); openMarche(); });
 }
 { const _h = handAt; handAt = function(i){ const [x, y] = xy(i); if (O[i] === '9' && !fogAt(x, y) && !blockedAt(i)) return openMarche(); return _h(i); }; }
 /* un cadeau pour un habitant, une fois par jour */
 const gifts = () => S.gxGift || (S.gxGift = {});
 el('gxSheetC').addEventListener('click', e => {
   const b = e.target.closest('button[data-gift]'); if (!b) return; const id = b.dataset.gift;
-  if ((S.res.pieces || 0) < 5) return toast('Il faut 5 🪙.', 1500);
+  if ((S.res.k || 0) < 2) return toast('Il faut 2 🐚.', 1500);
   if (gifts()[id] === jourKey()) return toast('Tu lui as déjà fait un cadeau aujourd’hui.', 1800);
-  S.res.pieces -= 5; gifts()[id] = jourKey(); statUp('cadeaux'); S.bonheur = bonheur() + 1; const h = homeOf(id); if (h != null) heartsAt(h);
+  S.res.k -= 2; gifts()[id] = jourKey(); statUp('cadeaux'); S.bonheur = bonheur() + 1; const h = homeOf(id); if (h != null) heartsAt(h);
   toast(`🎁 ${S.vill[id].name} est touché·e ! ☀️ +1`, 2200); save(); renderRes(true); openVillage();
 });
 /* ---------- chaque matin : des pommes de pin sous les sapins, et parfois une bouteille à la mer ---------- */
@@ -8712,7 +8723,7 @@ bouteilleLue = function(i){
   if (!S.gxBout || S.gxBout.at !== i) return _bouteilleLue(i);
   S.gxBout = null; statUp('bouteilles'); const r = Math.random();
   if (r < 0.35){ const n = 2 + rint(3); gain({k:n}, i); toast(`🍾 Dedans : ${n} coquillages !`, 2400); }
-  else if (r < 0.55){ const n = 5 + rint(8); gain({pieces:n}, i); toast(`🍾 Dedans : ${n} pièces !`, 2400); }
+  else if (r < 0.55){ const n = 2 + rint(4); gain({k:n}, i); toast(`🍾 Dedans : ${n} coquillages !`, 2400); }
   else if (r < 0.7){ gain({w:3}, i); toast('🍾 Dedans : des graines de blé !', 2400); }
   else if (r < 0.82){ const pool = GASPARD_RARE.filter(([id]) => id !== 'C'), [id] = pool[rint(pool.length)]; sacAjoute(id); toast(`🍾 Dedans : ${toolOf(id).name} ! Dans ton sac à dos 🎒`, 3000); }
   else gxPop(`<h2>🍾</h2><p>Dedans, un petit papier roulé :</p><p><i>${MOTS[rint(MOTS.length)]}</i></p>`);
@@ -8794,7 +8805,7 @@ function flUI(){
     <div class="gx-sws">${RUBANS.map(c => `<button type="button" class="gx-sw${c === fl.ruban ? ' on' : ''}" data-r="${c}" style="background:${c}" aria-label="ruban"></button>`).join('')}</div>
     <div class="gx-btns"><button type="button" class="gx-big" data-a="out">↩︎ Retirer</button><button type="button" class="gx-big" data-a="mix">🔀 Arranger</button></div>
     <div class="gx-btns"><button type="button" class="gx-big" data-a="keep"${fl.stems.length >= 5 ? '' : ' disabled'}>🏺 Garder</button><button type="button" class="gx-big ok" data-a="give"${ok ? '' : ' disabled'}>💐 Offrir</button></div>
-    <button type="button" class="gx-big" data-a="buy">🌷 Fleurs fraîches : +3 de chaque · 5 🪙</button>`;
+    <button type="button" class="gx-big" data-a="buy">🌷 Fleurs fraîches : +3 de chaque · 2 🐚</button>`;
 }
 el('gxFB').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const F = fst();
@@ -8802,11 +8813,11 @@ el('gxFB').addEventListener('click', e => {
   if (b.dataset.r) fl.ruban = b.dataset.r;
   if (b.dataset.a === 'out' && fl.stems.length){ F.stock[fl.stems.pop()]++; }
   if (b.dataset.a === 'mix'){ fl.seed = Math.random()*1000; fl.stems.sort(() => Math.random() - .5); }
-  if (b.dataset.a === 'buy'){ if ((S.res.pieces || 0) < 5) return toast('Il faut 5 🪙.', 1500); S.res.pieces -= 5; for (const f of FLEURS) F.stock[f.id] = Math.min(20, F.stock[f.id] + 3); renderRes(); toast('🌷 Des fleurs fraîches !', 1200); }
+  if (b.dataset.a === 'buy'){ if ((S.res.k || 0) < 2) return toast('Il faut 2 🐚.', 1500); S.res.k -= 2; for (const f of FLEURS) F.stock[f.id] = Math.min(20, F.stock[f.id] + 3); renderRes(); toast('🌷 Des fleurs fraîches !', 1200); }
   if (b.dataset.a === 'keep'){ const st = beaute(); fl.stems = []; sacAjoute(ITEM.V5); save(); toast(`🏺 Un vase fleuri ${'⭐'.repeat(st)} dans ton sac à dos !`, 2600); }
   if (b.dataset.a === 'give'){ const o = F.order; if (!o || !orderOk(o, fl.stems)) return;
-    const st = beaute(), pc = 5 + st*3; S.res.pieces = (S.res.pieces || 0) + pc; S.bonheur = bonheur() + 1; F.done++; fl.stems = []; F.order = newOrderFl(); save(); renderRes(true);
-    gxPop(`<h2>💐 ${'⭐'.repeat(st)}</h2><p>${o.who} adore son bouquet !</p><p>☀️ +1 · +${pc} 🪙</p><p class="gx-sm">Une nouvelle commande t’attend.</p>`); }
+    const st = beaute(), pc = 1 + st; S.res.k = (S.res.k || 0) + pc; S.bonheur = bonheur() + 1; F.done++; fl.stems = []; F.order = newOrderFl(); save(); renderRes(true);
+    gxPop(`<h2>💐 ${'⭐'.repeat(st)}</h2><p>${o.who} adore son bouquet !</p><p>☀️ +1 · +${pc} 🐚</p><p class="gx-sm">Une nouvelle commande t’attend.</p>`); }
   flUI(); flDraw();
 });
 function beaute(){ const s = fl.stems, v = new Set(s).size; let st = 1; if (s.length >= 7 && v >= 3) st = 2; if (s.length >= 10 && v >= 4 && s.includes('feuille')) st = 3; return st; }
@@ -8933,8 +8944,8 @@ function grFin(){
   const st = gr.moves <= 8 ? 3 : gr.moves <= 14 ? 2 : 1;
   let gain_ = '';
   if (gr.ruine){ const e = Object.values(S.gxRuines || {}).find(r => r.at === gr.at); if (e) e.fait = true;
-    const pool = GASPARD_RARE.filter(([id]) => id !== 'C'), [id] = pool[rint(pool.length)]; sacAjoute(id); S.res.pieces = (S.res.pieces || 0) + 15; gain_ = `+15 🪙 · ${toolOf(id).name} dans ton sac à dos 🎒`; }
-  else { S.gxGren = {jour:jourKey()}; const pc = 4 + st*3; S.res.pieces = (S.res.pieces || 0) + pc; gain_ = `+${pc} 🪙`;
+    const pool = GASPARD_RARE.filter(([id]) => id !== 'C'), [id] = pool[rint(pool.length)]; sacAjoute(id); S.res.k = (S.res.k || 0) + 5; gain_ = `+5 🐚 · ${toolOf(id).name} dans ton sac à dos 🎒`; }
+  else { S.gxGren = {jour:jourKey()}; const pc = 1 + st; S.res.k = (S.res.k || 0) + pc; gain_ = `+${pc} 🐚`;
     if (st === 3){ const k = rpick(['L','H','V','T']) + (3 + rint(2)); sacAjoute(ITEM[k]); gain_ += ` · ${CHN[k[0]][+k[1] - 1]} dans ton sac à dos 🎒`; } }
   save(); renderRes(true); closeGrenier();
   gxPop(`<h2>${'⭐'.repeat(st)}</h2><p>Tout est retrouvé, et le grenier est bien plus rangé !</p><p>${gain_}</p>`);
@@ -8986,7 +8997,7 @@ function defisJour(){
   const D_ = dst(); if (D_.jour === jourKey()) return;
   const pool = DEFIS.filter(d => d.ok()).sort(() => Math.random() - .5).slice(0, noelNow() ? 2 : 3);
   if (noelNow()) pool.push(DEFI_NOEL);
-  D_.jour = jourKey(); D_.base = stats(); D_.list = pool.map(d => ({k:d.k, n:d.n, t:d.t, rec:false, vu:false, prix:8 + rint(8)})); save();
+  D_.jour = jourKey(); D_.base = stats(); D_.list = pool.map(d => ({k:d.k, n:d.n, t:d.t, rec:false, vu:false, prix:2 + rint(3)})); save();
 }
 const prog = d => Math.min(d.n, Math.max(0, stats()[d.k] - (dst().base[d.k] || 0)));
 function defisTick(){
@@ -8997,20 +9008,20 @@ function defisTick(){
 function defisHTML(){
   const D_ = dst(); let h = '<h3>Les défis du jour</h3>';
   for (const [k, d] of D_.list.entries()){ const p = prog(d);
-    h += `<div class="gx-row"><div style="flex:1"><b>${d.t}</b><div class="gx-bar"><i style="width:${Math.round(100*p/d.n)}%"></i></div><div class="gx-sm">${p}/${d.n} · +${d.prix} 🪙</div></div>` +
+    h += `<div class="gx-row"><div style="flex:1"><b>${d.t}</b><div class="gx-bar"><i style="width:${Math.round(100*p/d.n)}%"></i></div><div class="gx-sm">${p}/${d.n} · +${d.prix} 🐚</div></div>` +
       (d.rec ? '<span class="gx-sm">✓</span>' : `<button type="button" class="gx-claim" data-d="${k}"${p >= d.n ? '' : ' disabled'}>Réclamer</button>`) + '</div>'; }
   const tous = D_.list.length && D_.list.every(d => d.rec);
   h += `<p class="gx-sm">${tous ? (D_.bonus ? '🎁 Bonus du jour reçu !' : '<button type="button" class="gx-claim" data-b="1">🎁 Bonus : un objet rare</button>') : '🎁 Les trois défis réussis : un objet rare en bonus.'}</p>`;
   h += '<h3>Les grands défis</h3>';
   for (const g of GRANDS){ const s_ = D_.grands[g.id];
-    h += `<div class="gx-row"><div style="flex:1">${s_ ? '🏆' : '▫️'} ${g.t}</div>${s_ === 'pret' ? `<button type="button" class="gx-claim" data-g="${g.id}">+30 🪙 · ☀️</button>` : s_ === 'fait' ? '<span class="gx-sm">✓</span>' : ''}</div>`; }
+    h += `<div class="gx-row"><div style="flex:1">${s_ ? '🏆' : '▫️'} ${g.t}</div>${s_ === 'pret' ? `<button type="button" class="gx-claim" data-g="${g.id}">+10 🐚 · ☀️</button>` : s_ === 'fait' ? '<span class="gx-sm">✓</span>' : ''}</div>`; }
   return h;
 }
 el('gxSheetC').addEventListener('click', e => {
   const b = e.target.closest('button.gx-claim'); if (!b) return; const D_ = dst();
-  if (b.dataset.d != null){ const d = D_.list[+b.dataset.d]; if (!d || d.rec || prog(d) < d.n) return; d.rec = true; S.res.pieces = (S.res.pieces || 0) + d.prix; toast(`+${d.prix} 🪙`, 1200); }
+  if (b.dataset.d != null){ const d = D_.list[+b.dataset.d]; if (!d || d.rec || prog(d) < d.n) return; d.rec = true; S.res.k = (S.res.k || 0) + d.prix; toast(`+${d.prix} 🐚`, 1200); }
   if (b.dataset.b){ if (D_.bonus) return; D_.bonus = true; const pool = GASPARD_RARE.filter(([id]) => id !== 'C'), [id] = pool[rint(pool.length)]; sacAjoute(id); toast(`🎁 ${toolOf(id).name} dans ton sac à dos !`, 2600); }
-  if (b.dataset.g){ D_.grands[b.dataset.g] = 'fait'; S.res.pieces = (S.res.pieces || 0) + 30; S.bonheur = bonheur() + 1; toast('🏆 +30 🪙 et ☀️ +1 !', 2200); }
+  if (b.dataset.g){ D_.grands[b.dataset.g] = 'fait'; S.res.k = (S.res.k || 0) + 10; S.bonheur = bonheur() + 1; toast('🏆 +10 🐚 et ☀️ +1 !', 2200); }
   save(); renderRes(true); openVillage();
 });
 
@@ -9119,7 +9130,7 @@ const THEMES = [
   {id:'ferme', titre:'la ferme', mur:['#f0e4c0', '#e0d0a0'], quand:(j, r) => j === 'w' || /ferm|apicult/.test(r),
     cats:{livres:{nom:'Étagère', items:['livre', 'miel']}, habits:{nom:'Armoire', items:['pull', 'bottes', 'bonnet']}, jouets:{nom:'Coffre à graines', items:['sachet', 'panier']}, vaisselle:{nom:'Buffet', items:['bol', 'tasse', 'confiture']}},
     cibles:[['cles', '#d8a83a'], ['doudou', '#f4efe6'], ['montre', '#d8a83a']]},
-  {id:'commerce', titre:'la boutique', mur:['#ead0d8', '#dcbcc8'], quand:(j, r) => j === 'pieces' || /boulang|marchand/.test(r),
+  {id:'commerce', titre:'la boutique', mur:['#ead0d8', '#dcbcc8'], quand:(j, r) => j === 'k' || /boulang|marchand/.test(r),
     cats:{livres:{nom:'Étagère', items:['livre', 'confiture']}, habits:{nom:'Armoire', items:['pull', 'echarpe']}, jouets:{nom:'Coffre', items:['panier', 'cube']}, vaisselle:{nom:'Comptoir', items:['pain', 'croissant', 'tasse']}},
     cibles:[['cles', '#d8a83a'], ['lunettes', '#6b4a2f'], ['lettre', '#f4efe6']]},
   {id:'poste', titre:'la maison', mur:['#f0e0b8', '#dcc898'], quand:(j, r) => /factri|écri/.test(r),
@@ -9212,10 +9223,10 @@ rc_.addEventListener('pointercancel', () => { rg.drag = null; });
 function rgFin(){
   if (rg.items.some(i => !i.out)) return;
   const R_ = rst(), v = rg.v, st = rg.err === 0 ? 3 : rg.err <= 3 ? 2 : 1, pc = 6 + st*2;
-  S.bonheur = bonheur() + 1; S.res.pieces = (S.res.pieces || 0) + pc; heartsAt(R_.at); statUp('rangements');
+  S.bonheur = bonheur() + 1; S.res.k = (S.res.k || 0) + pc; heartsAt(R_.at); statUp('rangements');
   let extra = ''; if (Math.random() < 0.35){ const k = rpick(['L','H','V','T']) + 3; sacAjoute(ITEM[k]); extra = `<p class="gx-sm">${v.name} t’offre un ${CHN[k[0]][2].toLowerCase()} pour te remercier 🎒</p>`; }
   R_.at = null; R_.id = null; R_.done++; R_.next = Date.now() + 600000; save(); renderRes(true); forceDraw = true;
-  setTimeout(() => { closeRang(); gxPop(`<h2>${'⭐'.repeat(st)}</h2><p>Tout est rangé ! ${v.name} est ravi·e.</p><p>☀️ +1 · +${pc} 🪙</p>${extra}`); }, 500);
+  setTimeout(() => { closeRang(); gxPop(`<h2>${'⭐'.repeat(st)}</h2><p>Tout est rangé ! ${v.name} est ravi·e.</p><p>☀️ +1 · +${pc} 🐚</p>${extra}`); }, 500);
 }
 
 /* ---------- l'album : l'herbier, les coquillages rares, les objets rares ---------- */
@@ -9292,22 +9303,22 @@ function planteTick(){
   if (!S.started || palierN() < 2) return; const A = alb(), t = Date.now();
   for (const [i, e] of Object.entries(A.plantes)) if (t > e.fin || O[+i] !== PLANTE){ if (O[+i] === PLANTE) O[+i] = null; delete A.plantes[i]; forceDraw = true; }
   if (Object.keys(A.plantes).length >= 2 || t < (A.prochaine || 0)) return;
-  A.prochaine = t + 150000 + rint(120000);
+  A.prochaine = t + (grandFait('biblio') ? 75000 + rint(60000) : 150000 + rint(120000));
   const pool = PLANTES.filter(p => !A.pl.includes(p.id) && (!p.ile || (S.isles[p.ile] && isleOpen(p.ile))) && p.quand());
   if (!pool.length) return; const p = rpick(pool);
   const at = spawnAround(PLANTE, 1, landOf(p))[0]; if (at == null) return;
-  A.plantes[at] = {id:p.id, fin:t + 8*60000}; save(); forceDraw = true;
+  A.plantes[at] = {id:p.id, fin:t + (grandFait('biblio') ? 12 : 8)*60000}; save(); forceDraw = true;
   toast(`🌸 Une plante rare vient de fleurir ${p.ile ? 'sur ' + ({ilot:'l’îlot', carriere:'l’île de la carrière', champs:'l’île des champs', pins:'l’île aux pins', brume:'l’île de la tour', jardins:'l’île des jardins', forges:'l’île des forges', vieuxphare:'l’île du vieux phare', rocher:'le rocher'}[p.ile] || 'une île') : 'sur ton île'}… Elle ne restera pas longtemps !`, 4000);
 }
 function cueillir(i){
   const A = alb(), e = A.plantes[i]; delete A.plantes[i]; O[i] = null; forceDraw = true; if (!e) return;
-  const p = PLANTES.find(p => p.id === e.id); if (!A.pl.includes(p.id)){ A.pl.push(p.id); S.res.pieces = (S.res.pieces || 0) + 3; }
+  const p = PLANTES.find(p => p.id === e.id); if (!A.pl.includes(p.id)){ A.pl.push(p.id); S.res.k = (S.res.k || 0) + 1; }
   save(); renderRes(true); gxPop(`<img class="gx-pp" src="${plURL(p)}"><h2>${p.nom}</h2><p>Rangée dans ton herbier 📖 (${A.pl.length}/${PLANTES.length})</p>`); albumPrime();
 }
 /* un coquillage rare, de temps en temps, parmi les coquillages */
 const _ramasse = ramasse;
 ramasse = function(i){ const o = O[i], r = _ramasse(i);
-  if (o === 'ȿ' && Math.random() < 0.08){ const A = alb(), reste = COQS.filter(q => !A.coq.includes(q.id)); if (reste.length){ const q = rpick(reste); A.coq.push(q.id); S.res.pieces = (S.res.pieces || 0) + 3; save();
+  if (o === 'ȿ' && Math.random() < (S.gxCoqBonus ? 0.15 : 0.08)){ const A = alb(), reste = COQS.filter(q => !A.coq.includes(q.id)); if (reste.length){ const q = rpick(reste); A.coq.push(q.id); S.res.k = (S.res.k || 0) + 2; save();
     setTimeout(() => gxPop(`<img class="gx-pp" src="${coqURL(q)}"><h2>${q.nom}</h2><p>Un coquillage rare ! Rangé dans ton album 📖 (${A.coq.length}/${COQS.length})</p>`), 300); albumPrime(); } }
   return r; };
 /* les objets rares : tout ce qui arrive dans le sac depuis Gaspard, les bouteilles, les greniers… */
@@ -9315,8 +9326,8 @@ const _sacAjoute = sacAjoute;
 sacAjoute = function(id){ const r = _sacAjoute(id); if (GASPARD_RARE.some(([g]) => g === id) && !alb().got.includes(id)){ alb().got.push(id); save(); albumPrime(); } return r; };
 function albumPrime(){
   const A = alb(), cats = [['pl', PLANTES.length, 'l’herbier'], ['coq', COQS.length, 'les coquillages'], ['got', GASPARD_RARE.length, 'les objets rares']];
-  for (const [k, n, nom] of cats) if (!A.prime[k] && A[k].length >= n){ A.prime[k] = 1; S.bonheur = bonheur() + 2; S.res.pieces = (S.res.pieces || 0) + 50; save();
-    setTimeout(() => gxPop(`<h2>📖 Collection complète !</h2><p>Tu as complété ${nom} ! ☀️ +2 · +50 🪙</p>`), 900); }
+  for (const [k, n, nom] of cats) if (!A.prime[k] && A[k].length >= n){ A.prime[k] = 1; S.bonheur = bonheur() + 2; S.res.k = (S.res.k || 0) + 20; save();
+    setTimeout(() => gxPop(`<h2>📖 Collection complète !</h2><p>Tu as complété ${nom} ! ☀️ +2 · +20 🐚</p>`), 900); }
 }
 function openAlbum(tab){
   const A = alb(); tab = tab || 'pl';
@@ -9326,7 +9337,7 @@ function openAlbum(tab){
   if (tab === 'coq') h += COQS.map(q => A.coq.includes(q.id) ? `<div><img src="${coqURL(q)}"><b>${q.nom}</b></div>` : `<div class="no"><img src="${coqURL(q)}"><b>?</b><small>Parmi les coquillages de la plage…</small></div>`).join('');
   if (tab === 'got') h += GASPARD_RARE.map(([id]) => { const t = toolOf(id); const c = D.createElement('canvas'); c.width = 16; c.height = 20; try { drawIconTo(t, c); } catch(e){}
     return A.got.includes(id) ? `<div><img src="${c.toDataURL()}"><b>${t.name}</b></div>` : `<div class="no"><img src="${c.toDataURL()}"><b>?</b><small>Chez Gaspard, dans une bouteille ou un grenier…</small></div>`; }).join('');
-  h += `</div><p class="gx-sm">Chaque collection complète : ☀️ +2 et 50 🪙.</p>`;
+  h += `</div><p class="gx-sm">Chaque collection complète : ☀️ +2 et 20 🐚.</p>`;
   gxSheet(h);
 }
 el('gxSheetC').addEventListener('click', e => { const b = e.target.closest('button[data-tab]'); if (b) openAlbum(b.dataset.tab); const a = e.target.closest('button[data-album]'); if (a) openAlbum(); });
@@ -9384,7 +9395,7 @@ function feteTick(){
   if (enFete() && !F.invite && !ovOuvert() && el('gxPop').hidden){ F.invite = true; save();
     gxPop('<h2>🏮 La fête commence !</h2><p>Tout le village est dehors. Allume les lanternes pour qu’elles s’envolent dans la nuit !</p>', [['Lâcher les lanternes', 'ok', openLanternes], ['Plus tard', 'no', null]]); }
 }
-function feteMatin(){ const F = fete(); if (palierN() >= 5 && S.jour - (F.derniere || -99) >= 3) planFete(rpick(['C’est jour de fête !', 'Les habitants ont envie de faire la fête.', 'Il fait bon vivre sur l’archipel : on fait la fête !'])); }
+function feteMatin(){ const F = fete(); if (palierN() >= 5 && S.jour - (F.derniere || -99) >= (grandFait('fetes') ? 2 : 3)) planFete(rpick(['C’est jour de fête !', 'Les habitants ont envie de faire la fête.', 'Il fait bon vivre sur l’archipel : on fait la fête !'])); }
 const feteBouton = () => enFete() ? `<button type="button" class="gx-albbtn" data-lanternes="1">🏮 La fête : lâcher de lanternes</button>` : '';
 
 /* le mini-jeu */
@@ -9446,12 +9457,12 @@ function drawLanternes(){
 function finLanternes(){
   const F = fete(), s = ln.score, st = s >= 40 ? 3 : s >= 28 ? 2 : s >= 15 ? 1 : 0;
   const premier = !F.fait; F.fait = true; F.n = (F.n || 0) + 1; F.best = Math.max(F.best || 0, s);
-  const pc = 3 + st*5; S.res.pieces = (S.res.pieces || 0) + pc; let extra = '';
+  const pc = (1 + st*2)*(grandFait('fetes') ? 2 : 1) + (grandFait('mairie') ? 1 : 0); S.res.k = (S.res.k || 0) + pc; let extra = '';
   if (premier && st >= 1) S.bonheur = bonheur() + 1;
   if (!unlocked('ɮ')){ unlock('ɮ', true); unlock('ɟ', true); extra += '<p>🏮 Tu peux maintenant construire des lampions et des tables de banquet !</p>'; }
   if (st === 3 && !unlocked('Ï')){ unlock('Ï', true); extra += '<p>🎆 Nouveau : le feu d’artifice, à construire !</p>'; }
   save(); renderRes(true);
-  setTimeout(() => { closeLanternes(); gxPop(`<h2>${'⭐'.repeat(st) + '☆'.repeat(3 - st)}</h2><p>${ln.lit} lanternes allumées · ${s} points${F.best === s && F.n > 1 ? ' · record !' : ''}</p><p>+${pc} 🪙${premier && st >= 1 ? ' · ☀️ +1' : ''}</p>${extra}`); }, 1200);
+  setTimeout(() => { closeLanternes(); gxPop(`<h2>${'⭐'.repeat(st) + '☆'.repeat(3 - st)}</h2><p>${ln.lit} lanternes allumées · ${s} points${F.best === s && F.n > 1 ? ' · record !' : ''}</p><p>+${pc} 🐚${premier && st >= 1 ? ' · ☀️ +1' : ''}</p>${extra}`); }, 1200);
 }
 el('gxSheetC').addEventListener('click', e => { if (e.target.closest('button[data-lanternes]')){ el('gxSheet').hidden = true; openLanternes(); } });
 addEventListener('resize', () => { if (ln.open) lnSize(); });
@@ -9462,10 +9473,13 @@ TOOLS.push({id:CHIOT, kind:'obj', name:'Chiot perdu', group:'Nature'});
 PROTEGE[CHIOT] = '🐶 Un chiot tout seul… Touche-le avec la main ✋.';
 const ani = () => S.gxAni || (S.gxAni = {list:[], fuite:null, nextFuite:Date.now() + 6*60000, pop:[], soins:{}});
 const ANI_INFO = {
-  poule:{nom:'poule', emo:'🐔', don:'🥚 Un œuf', pc:1, vit:14, r:4},
-  mouton:{nom:'mouton', emo:'🐑', don:'🧶 De la laine', pc:2, vit:8, r:5},
-  vache:{nom:'vache', emo:'🐄', don:'🥛 Du lait', pc:2, vit:6, r:5},
-  chat:{nom:'chat', emo:'🐈', vit:26},
+  poule:{nom:'poule', emo:'🐔', prod:'oeuf', vit:14, r:4},
+  mouton:{nom:'mouton', emo:'🐑', prod:'laine', vit:8, r:5},
+  vache:{nom:'vache', emo:'🐄', prod:'lait', vit:6, r:5},
+  chevre:{nom:'chèvre', emo:'🐐', prod:'lait', vit:9, r:5},
+  canard:{nom:'canard', emo:'🦆', vit:10, r:3},
+  lapin:{nom:'lapin', emo:'🐇', vit:18, r:4},
+  chat:{nom:'chat', emo:'🐈', vit:26, r:4},
   chien:{nom:'chien', emo:'🐕', vit:38}
 };
 const COLS_CHAT = ['#e08a3a', '#2b2b30', '#9a9ea4', '#f2efe8'];
@@ -9503,7 +9517,7 @@ function animauxTick(){
 function aniMove(dt){
   const A = S && S.gxAni; if (!A || !A.list.length) return;
   for (const a of A.list){ const inf = ANI_INFO[a.k];
-    if (a.k === 'chat' || a.k === 'chien'){
+    if ((a.k === 'chat' && !a.libre) || a.k === 'chien'){
       if (player){ const d = Math.hypot(player.px - a.px, player.py - a.py), loin = a.k === 'chien' ? 26 : 40;
         const pt = Math.round((player.py - 10)/T)*N + Math.round((player.px - 8)/T), surTerre = G[pt] !== 'w' && mainLandSet()[pt];
         if (d > 240 && surTerre){ a.px = player.px - 14; a.py = player.py; }
@@ -9518,7 +9532,7 @@ function aniMove(dt){
     const dx = a.tx - a.px, dy = a.ty - a.py, d = Math.hypot(dx, dy); if (d < 1) continue;
     const sp = (a.rentre ? 40 : a.fuit ? 30 : inf.vit) * dt; const s = Math.min(1, sp/d);
     const nx = a.px + dx*s, ny = a.py + dy*s, ti = Math.round((ny - 10)/T)*N + Math.round((nx - 8)/T);
-    if (G[ti] === 'w' || !mainLandSet()[ti]){ if (a.k === 'chat' || a.k === 'chien'){ a.tx = a.px; a.ty = a.py; a.pause = 0.5; continue; } }
+    if (G[ti] === 'w' || !mainLandSet()[ti]){ if ((a.k === 'chat' && !a.libre) || a.k === 'chien'){ a.tx = a.px; a.ty = a.py; a.pause = 0.5; continue; } }
     a.px = nx; a.py = ny; a.step += dt*8; if (Math.abs(dx) > 0.5) a.dir = dx > 0 ? 1 : -1;
     if (a.rentre && d < 4) a.rentre = false;
   }
@@ -9531,11 +9545,14 @@ function aniDraw(a){
   if (a.k === 'poule'){ M(5, 8, 6, 5, '#f4efe6'); M(10, 6, 3, 4, '#f4efe6'); M(11, 5, 2, 1, '#d9534f'); M(13, 7, 1, 1, '#e8913a'); M(11, 7, 1, 1, '#1b1b2a'); M(4, 8, 2, 2, '#e8e0d0'); M(6, 13, 1, 1 + f, '#e8913a'); M(9, 13, 1, 2 - f, '#e8913a'); M(6, 10, 3, 1, '#e0d8c8'); }
   else if (a.k === 'mouton'){ const g = '#f2efe8', g2 = '#dcd8d0'; M(3, 7, 10, 6, g); M(4, 6, 8, 1, g); M(4, 12, 8, 1, g2); M(5, 8, 2, 1, g2); M(9, 9, 2, 1, g2); M(12, 7, 3, 4, '#3a3a40'); M(13, 8, 1, 1, '#fff'); M(5, 13, 1, 2, '#3a3a40'); M(10, 13, 1, 2, '#3a3a40'); M(4 + f, 13, 1, 1, '#3a3a40'); }
   else if (a.k === 'vache'){ const graze = a.pause > 0 && Math.sin(now/1300 + a.px) > 0.3 ? 1 : 0; M(3, 8, 9, 4, '#f4f2ec'); M(4, 8, 3, 2, '#2b2b30'); M(9, 10, 2, 2, '#2b2b30'); M(4, 12, 1, 2, '#3a3a40'); M(6, 12, 1, 2 - f, '#3a3a40'); M(9, 12, 1, 2, '#3a3a40'); M(11, 12, 1, 1 + f, '#3a3a40'); M(12, 7 + graze*2, 3, 3, '#f4f2ec'); M(14, 9 + graze*2, 1, 1, '#e8a5a0'); M(12, 6 + graze*2, 1, 1, '#c9b48a'); M(2, 9, 1, 3, '#f4f2ec'); }
+  else if (a.k === 'chevre'){ const c = '#e8e0d0', d = '#8a7a6a'; M(4, 8, 8, 4, c); M(11, 6, 3, 3, c); M(11, 4, 1, 2, d); M(13, 4, 1, 2, d); M(13, 7, 1, 1, '#2b2b30'); M(12, 9, 1, 2, c); M(5, 12, 1, 2 - f, d); M(7, 12, 1, 1 + f, d); M(10, 12, 1, 2, d); M(3, 8, 1, 2, c); }
+  else if (a.k === 'canard'){ M(5, 9, 6, 4, '#f4efe6'); M(10, 6, 3, 4, '#3f8f5a'); M(13, 8, 2, 1, '#e8913a'); M(11, 7, 1, 1, '#1b1b2a'); M(4, 9, 2, 2, '#e8e0d0'); M(6, 13, 1, 1, '#e8913a'); M(9, 13, 1, 1, '#e8913a'); M(6, 10, 4, 1, '#c9c0ae'); }
+  else if (a.k === 'lapin'){ const c = a.col % 2 ? '#c9a070' : '#e8e2d8'; M(5, 10, 6, 4, c); M(10, 8, 3, 3, c); M(10, 4 + f, 1, 4, c); M(12, 4, 1, 4, c); M(12, 9, 1, 1, '#2b2b30'); M(4, 11, 2, 2, '#ffffff'); }
   else if (a.k === 'chat'){ const col = COLS_CHAT[a.col % 4], dk = col === '#2b2b30' ? '#46464e' : 'rgba(0,0,0,.25)'; const wag = Math.round(Math.sin(now/300 + a.col));
     M(5, 10, 6, 4, col); M(10, 7, 4, 4, col); M(10, 6, 1, 1, col); M(13, 6, 1, 1, col); M(11, 8, 1, 1, '#2f8a3a'); M(13, 8, 1, 1, '#2f8a3a'); M(6, 13, 1, 1 + f, dk); M(9, 13, 1, 2 - f, dk); M(4, 11 + wag, 1, 3, col); M(3, 9 + wag, 1, 3, col);
     if (a.ronron > 0 && Math.floor(now/250) % 2) R(ox + 8, oy + 2, 3, 2, '#e85a7a'); }
   else if (a.k === 'chien'){ const col = '#c98a4a', dk = '#8a5a2b'; const wag = Math.round(Math.sin(now/90));
-    M(4, 9, 8, 4, col); M(10, 6, 5, 4, col); M(10, 6, 2, 3, dk); M(14, 8, 1, 1, '#1b1b2a'); M(13, 7, 1, 1, '#1b1b2a'); M(5, 13, 1, 1 + f, dk); M(7, 13, 1, 2 - f, dk); M(10, 13, 1, 1 + f, dk); M(3, 7 + wag, 1, 3, col); M(9, 10, 1, 2, '#d9534f'); }
+    M(4, 9, 8, 4, col); M(10, 6, 5, 4, col); M(10, 6, 2, 3, dk); M(14, 8, 1, 1, '#1b1b2a'); M(13, 7, 1, 1, '#1b1b2a'); M(5, 13, 1, 1 + f, dk); M(7, 13, 1, 2 - f, dk); M(10, 13, 1, 1 + f, dk); M(3, 7 + wag, 1, 3, col); if (S.gxCollier){ M(9, 9, 2, 1, '#d9534f'); M(10, 10, 1, 1, '#f2c14e'); } }
   if (a.fuit && !a.rentre){ R(ox + 7, oy - 3, 2, 4, '#d9534f'); R(ox + 7, oy + 2, 2, 1, '#d9534f'); }
 }
 let aniLast = 0;
@@ -9554,13 +9571,13 @@ function caresse(a, i){
   const A = ani(), inf = ANI_INFO[a.k];
   if (a.fuit && !a.rentre){ a.rentre = true; a.fuit = false; const [hx_, hy_] = xy(a.home); a.tx = hx_*T + 8; a.ty = (hy_ + 1)*T + 10; a.pause = 0; heartsAt(i);
     const reste = A.list.filter(p => p.fuit && !p.rentre).length;
-    if (!reste){ A.fuite = null; A.nextFuite = Date.now() + (7 + rint(5))*60000; S.res.pieces = (S.res.pieces || 0) + 6; renderRes(true); gxPop('<h2>🐔 Toutes les poules sont rentrées !</h2><p>Merci ! Le village t’offre 6 🪙 et un panier d’œufs frais.</p>'); }
+    if (!reste){ A.fuite = null; A.nextFuite = Date.now() + (7 + rint(5))*60000; prodAdd('oeuf', 3); renderRes(true); gxPop('<h2>🐔 Toutes les poules sont rentrées !</h2><p>Merci ! Pour te remercier, le village t’offre un panier de 3 œufs 🥚.</p>'); }
     else toast(`🐔 Et de une ! Encore ${reste} à retrouver.`, 1600); save(); return; }
   heartsAt(i);
-  if (a.k === 'chat'){ a.ronron = 2.5; a.pause = 2; return toast(rpick(['🐈 Ronron…', '🐈 Il se frotte contre ta jambe.', '🐈 Miaou !']), 1200); }
+  if (a.k === 'chat' || a.k === 'canard' || a.k === 'lapin'){ if (a.k !== 'chat'){ a.pause = 1.5; return toast(a.k === 'canard' ? '🦆 Coin coin !' : '🐇 Il remue le bout du nez.', 1200); } a.ronron = 2.5; a.pause = 2; return toast(rpick(['🐈 Ronron…', '🐈 Il se frotte contre ta jambe.', '🐈 Miaou !']), 1200); }
   if (a.k === 'chien'){ a.pause = 1; return toast(rpick(['🐕 Ouaf !', '🐕 Il remue la queue de bonheur.', '🐕 Il te lèche la main.']), 1200); }
-  const j = S.jour; if (A.soins[a.id] === j) return toast(`${inf.emo} Tu as déjà eu ${a.k === 'poule' ? 'son œuf' : a.k === 'mouton' ? 'sa laine' : 'son lait'} aujourd’hui. Reviens demain !`, 1600);
-  A.soins[a.id] = j; S.res.pieces = (S.res.pieces || 0) + inf.pc; save(); renderRes(true); floatTxt(i, `${inf.don.split(' ')[0]} +${inf.pc} 🪙`); statUp('animaux');
+  const j = S.jour; if (A.soins[a.id] === j) return toast(`${inf.emo} Tu as déjà eu ${inf.prod === 'oeuf' ? 'son œuf' : inf.prod === 'laine' ? 'sa laine' : 'son lait'} aujourd’hui. Reviens demain !`, 1600);
+  A.soins[a.id] = j; prodAdd(inf.prod, 1); save(); renderRes(true); floatTxt(i, `${PROD[inf.prod][0]} +1`); statUp('animaux');
 }
 { const _h = handAt; handAt = function(i){ const [x, y] = xy(i);
   if (O[i] === CHIOT && !fogAt(x, y)){ O[i] = null; S.gxChien = true; ani().chiot = null; save(); forceDraw = true; heartsAt(i); animauxTick();
@@ -9568,7 +9585,398 @@ function caresse(a, i){
   const a = !fogAt(x, y) && aniAt(i); if (a) return caresse(a, i);
   return _h(i); }; }
 
-window.gxDebug = {ani, animauxTick, aniAt, caresse, naitre, openLanternes, ln, fete, planFete, feteTick, feteMatin, enFete, openAlbum, planteTick, cueillir, tempete, tempeteTick, reparer, alb, PLANTES, COQS, openRang, rangTick, rg, rst, defisTick, noelTick, dst, stats, openFleur, openGrenier, ruinesTick, fl, gr, finMystere, croixTick, creuser, archMatin, openCanoe, cn, openRace, race, startRace, openBroc, openVillage, PALIERS, palierTick, findClue, towerTap, addBrume, sow, ITEM};
+/* ================== ILOMER : coquillages, produits, boutique, grands bâtiments, vêtements, habitants et leurs quêtes ================== */
+/* ---------- la monnaie : tout en coquillages ---------- */
+function ilomerMigre(){
+  if (S.res && S.res.pieces){ S.res.k = (S.res.k || 0) + S.res.pieces; delete S.res.pieces; }
+  if (S.metier) for (const id in S.metier) if (S.metier[id] === 'pieces') S.metier[id] = 'k';
+}
+/* ---------- les produits ---------- */
+const PROD = {oeuf:['🥚', 'œuf', 'œufs', 1], lait:['🥛', 'lait', 'lait', 1], laine:['🧶', 'laine', 'laine', 1], pain:['🥖', 'pain', 'pains', 2], gateau:['🍰', 'gâteau', 'gâteaux', 4], echarpe:['🧣', 'écharpe', 'écharpes', 3], pull:['🧥', 'pull', 'pulls', 5]};
+const prods = () => S.gxProd || (S.gxProd = {});
+const vets = () => S.gxVet || (S.gxVet = []);
+const portes = () => S.gxPorte || (S.gxPorte = {});
+const istat = () => S.gxIst || (S.gxIst = {});
+const iUp = (k, n) => { istat()[k] = (istat()[k] || 0) + (n || 1); };
+function prodAdd(k, n){ prods()[k] = (prods()[k] || 0) + n; save(); }
+function avoir(k){ if (k === 'echarpe' || k === 'pull') return vets().filter(v => v.t === k).length; if (PROD[k]) return prods()[k] || 0; return S.res[k] || 0; }
+function prendre(k, n){
+  if (k === 'echarpe' || k === 'pull'){ for (let j = 0; j < n; j++){ const i = vets().findIndex(v => v.t === k); if (i >= 0) vets().splice(i, 1); } return; }
+  if (PROD[k]) prods()[k] = Math.max(0, (prods()[k] || 0) - n); else S.res[k] = Math.max(0, (S.res[k] || 0) - n);
+}
+const emo = k => PROD[k] ? PROD[k][0] : RES[k] ? RES[k][0] : '';
+const nomQ = (k, n) => PROD[k] ? (n > 1 ? PROD[k][2] : PROD[k][1]) : RES[k] ? (n > 1 ? RES[k][2] : RES[k][1]) : k;
+const listeTxt = o => Object.entries(o).map(([k, n]) => `${n} ${emo(k)}`).join(' · ');
+const aTout = o => Object.entries(o).every(([k, n]) => avoir(k) >= n);
+function donne(o){ for (const [k, n] of Object.entries(o)) prendre(k, n); save(); renderRes(true); }
+function prixVente(k){ return Math.ceil(PROD[k][3] * (grandFait('halle') ? 1.5 : 1)); }
+const peutVendre = () => cnt('9') > 0 || grandFait('halle');
+
+/* ---------- les grands bâtiments ---------- */
+const ANCRE = 'ɛ', BLOC = 'ɜ', TROUVE = 'ʨ';
+TOOLS.push({id:ANCRE, kind:'obj', name:'Grand bâtiment', group:'Village'}, {id:BLOC, kind:'obj', name:'Grand bâtiment', group:'Village'}, {id:TROUVE, kind:'obj', name:'Objet perdu', group:'Nature'});
+PROTEGE[ANCRE] = '🏛️ Un grand bâtiment du village. Touche-le avec la main ✋.';
+PROTEGE[BLOC] = PROTEGE[ANCRE];
+PROTEGE[TROUVE] = '✨ Quelque chose brille… Touche-le avec la main ✋.';
+const GRANDS_B = {
+  mairie:{nom:'La mairie', emo:'🏛️', cout:{b:20, p:15, k:6}, effet:'Plus d’habitants peuvent venir, et les fêtes rapportent plus.'},
+  halle:{nom:'La halle du marché', emo:'🧺', cout:{b:25, p:8, k:8}, effet:'Tes produits se vendent 50 % plus cher, et les marchands récoltent plus de coquillages.'},
+  boulangerie:{nom:'La boulangerie', emo:'🥖', cout:{b:15, p:10, k:5, w:5}, effet:'Fais du pain et des gâteaux.'},
+  couture:{nom:'L’atelier de couture', emo:'🧵', cout:{b:15, p:6, k:6, laine:3}, effet:'Tricote des pulls et des écharpes, de la couleur que tu veux.'},
+  biblio:{nom:'La bibliothèque', emo:'📚', cout:{b:20, p:15, k:8}, effet:'Les plantes rares fleurissent plus souvent et restent plus longtemps.'},
+  fetes:{nom:'La salle des fêtes', emo:'🎉', cout:{b:25, p:15, k:10}, effet:'Une fête tous les deux jours, et des lanternes qui rapportent plus.'}
+};
+const grands = () => S.gxGB || (S.gxGB = {});
+const grandFait = id => !!(grands()[id] && grands()[id].fini);
+const chantierDe = i => Object.entries(grands()).find(([, g]) => g.at === i);
+window.gxCapBonus = () => { let n = grandFait('mairie') ? 2 : 0; for (const w of Object.keys(QPERS)) if (S.vill && S.vill[w]) n++; return n; };
+function placeGrand(){
+  const land = mainLandSet(), libre = (i, dur) => land[i] && G[i] !== 'w' && G[i] !== 'q' && !fogAt(i % N, (i/N)|0) && (!O[i] || (dur && !PROTEGE[O[i]] && (toolOf(O[i]) || {}).group === 'Nature' && O[i] !== PLANTE));
+  const maisons = []; for (let i = 0; i < N*N; i++) if (land[i] && (O[i] === 'h' || O[i] === ANCRE)) maisons.push(i);
+  const c = maisons.length ? maisons[(maisons.length/2)|0] : (player ? player.cy*N + player.cx : (N*N/2)|0), [cx, cy] = xy(c);
+  for (const dur of [false, true]){
+    const cand = [];
+    for (let y = 2; y < N - 2; y++) for (let x = 1; x < N - 2; x++){ const a = y*N + x, q = [a, a + 1, a - N, a - N + 1];
+      if (q.every(i => libre(i, dur)) && ![a + N, a + N + 1].some(i => G[i] === 'w')) cand.push([Math.hypot(x - cx, y - cy), a]); }
+    if (cand.length){ cand.sort((u, v) => u[0] - v[0]); return cand[0][1]; }
+  }
+  return null;
+}
+function ouvreChantier(id){
+  const gs = grands(); if (gs[id]) return true;
+  const a = placeGrand(); if (a == null) return false;
+  for (const i of [a, a + 1, a - N, a - N + 1]) O[i] = BLOC; O[a] = ANCRE;
+  gs[id] = {at:a, livre:{}, fini:false}; save(); forceDraw = true;
+  ILO.pop.push(`<h2>${GRANDS_B[id].emo} Un nouveau chantier !</h2><p>Le chantier de <b>${GRANDS_B[id].nom.toLowerCase()}</b> est tracé près du village.</p><p>Touche-le avec la main ✋ pour y livrer : ${listeTxt(GRANDS_B[id].cout)}.</p>`);
+  return true;
+}
+function progres(id){ const g = grands()[id], c = GRANDS_B[id].cout; let a = 0, t = 0; for (const [k, n] of Object.entries(c)){ a += Math.min(n, g.livre[k] || 0); t += n; } return a/t; }
+function openGrand(id){
+  const g = grands()[id], B_ = GRANDS_B[id];
+  if (g.fini) return openBat(id);
+  const c = B_.cout; let h = `<h2>${B_.emo} Chantier : ${B_.nom.toLowerCase()}</h2><p class="gx-sm">${B_.effet}</p><div class="gx-bar"><i style="width:${Math.round(100*progres(id))}%"></i></div>`;
+  for (const [k, n] of Object.entries(c)){ const l = g.livre[k] || 0; h += `<div class="gx-row"><div style="flex:1">${emo(k)} ${nomQ(k, 2)} : <b>${l}/${n}</b></div><span class="gx-sm">tu en as ${avoir(k)}</span></div>`; }
+  const peut = Object.entries(c).some(([k, n]) => (g.livre[k] || 0) < n && avoir(k) > 0);
+  gxPop(h, [[peut ? 'Livrer ce que j’ai' : 'Rien à livrer pour l’instant', peut ? 'ok' : '', peut ? () => livrer(id) : null], ['Fermer', '', null]]);
+}
+function livrer(id){
+  const g = grands()[id], c = GRANDS_B[id].cout;
+  for (const [k, n] of Object.entries(c)){ const m = Math.min(n - (g.livre[k] || 0), avoir(k)); if (m > 0){ prendre(k, m); g.livre[k] = (g.livre[k] || 0) + m; } }
+  forceDraw = true; save(); renderRes(true);
+  if (progres(id) >= 1){ g.fini = true; S.bonheur = bonheur() + 2; save(); heartsAt(g.at);
+    gxPop(`<h2>${GRANDS_B[id].emo} ${GRANDS_B[id].nom} est construite !</h2><p>Tout le village est venu voir. ☀️ +2</p><p>${GRANDS_B[id].effet}</p>`); }
+  else { toast('🧱 Livré ! Le chantier avance.', 1500); openGrand(id); }
+}
+/* les recettes : boulangerie, atelier de couture */
+const COULEURS = [['#d9534f', 'rouge'], ['#e8913a', 'orange'], ['#f2c14e', 'jaune'], ['#5aa04e', 'vert'], ['#4a8fd0', 'bleu'], ['#8e6bbf', 'violet'], ['#f4efe6', 'écru']];
+let couleurChoisie = 0;
+function openBat(id){
+  if (id === 'boulangerie'){
+    const r = [['pain', {w:3}], ['gateau', {oeuf:2, lait:1, w:1}]];
+    let h = `<h2>🥖 La boulangerie de ${S.vill && S.vill.lina ? 'Lina' : 'l’île'}</h2><p class="gx-sm">Tu as : ${['w', 'oeuf', 'lait', 'pain', 'gateau'].map(k => `${avoir(k)} ${emo(k)}`).join(' · ')}</p>`;
+    gxPop(h, r.map(([k, c]) => [`${emo(k)} ${PROD[k][1]} : ${listeTxt(c)}`, aTout(c) ? 'ok' : '', aTout(c) ? () => { donne(c); prodAdd(k, 1); iUp(k); toast(`${emo(k)} Un ${PROD[k][1]} tout chaud !`, 1500); openBat(id); } : () => toast('Il manque des ingrédients.', 1400)]).concat([['Fermer', '', null]]));
+    return;
+  }
+  if (id === 'couture'){
+    const col = COULEURS[couleurChoisie];
+    let h = `<h2>🧵 L’atelier de couture</h2><p class="gx-sm">Tu as ${avoir('laine')} 🧶 laine.</p><p>Couleur :</p><div class="gx-cols">${COULEURS.map(([c, n], k) => `<button type="button" class="gx-col${k === couleurChoisie ? ' on' : ''}" data-col="${k}" style="background:${c}" aria-label="${n}"></button>`).join('')}</div>`;
+    const tric = (t, n) => () => { if (avoir('laine') < n) return toast('Pas assez de laine 🧶.', 1400); prendre('laine', n); vets().push({t, c:col[0], n:col[1]}); iUp('tricot'); save(); toast(`${emo(t)} ${t === 'pull' ? 'Un pull' : 'Une écharpe'} ${col[1]} !`, 1500); openBat(id); };
+    gxPop(h, [[`🧣 Écharpe : 2 🧶`, avoir('laine') >= 2 ? 'ok' : '', tric('echarpe', 2)], [`🧥 Pull : 3 🧶`, avoir('laine') >= 3 ? 'ok' : '', tric('pull', 3)], ['🪞 Porter un vêtement', '', () => openPorter()], ['Fermer', '', null]]);
+    el('gxPopC').querySelectorAll('.gx-col').forEach(b => b.onclick = () => { couleurChoisie = +b.dataset.col; openBat(id); });
+    return;
+  }
+  if (id === 'halle') return openProduits();
+  gxPop(`<h2>${GRANDS_B[id].emo} ${GRANDS_B[id].nom}</h2><p>${GRANDS_B[id].effet}</p>`);
+}
+function openPorter(){
+  const v = vets(); if (!v.length) return gxPop('<h2>🪞 Tes vêtements</h2><p>Tu n’as pas encore de vêtement. Tricote-en un à l’atelier de couture !</p>');
+  gxPop(`<h2>🪞 Que veux-tu porter ?</h2><p class="gx-sm">Le vêtement que tu portais retourne dans ton sac.</p>`, v.map((x, k) => [`${emo(x.t)} ${x.t === 'pull' ? 'Pull' : 'Écharpe'} ${x.n}`, 'ok', () => porter('toi', k)]).concat([['Fermer', '', null]]));
+}
+function porter(who, k){
+  const x = vets()[k]; if (!x) return; vets().splice(k, 1);
+  const p = portes()[who] || (portes()[who] = {}); if (p[x.t]) vets().push(p[x.t]); p[x.t] = x; save(); forceDraw = true;
+  if (who !== 'toi'){ iUp('offerts'); S.bonheur = bonheur() + 1; const h = homeOf(who); if (h != null) heartsAt(h); gxPop(`<h2>${emo(x.t)} Merci !</h2><p>${(PEOPLE[who] || {}).name || ''} adore ${x.t === 'pull' ? 'son pull' : 'son écharpe'} ${x.n}. Regarde-le·la se promener avec ! ☀️ +1</p>`); }
+  else toast(`${emo(x.t)} Tu portes ${x.t === 'pull' ? 'ton pull' : 'ton écharpe'} ${x.n} !`, 1500);
+}
+function offrirA(who){
+  const v = vets(); if (!v.length) return toast('Tricote d’abord un vêtement à l’atelier de couture 🧵', 1800);
+  gxPop(`<h2>🎁 Offrir à ${(PEOPLE[who] || {}).name}</h2>`, v.map((x, k) => [`${emo(x.t)} ${x.t === 'pull' ? 'Pull' : 'Écharpe'} ${x.n}`, 'ok', () => porter(who, k)]).concat([['Fermer', '', null]]));
+}
+/* les vêtements se voient : sur les habitants, sur toi */
+{ const _w = drawWalker; drawWalker = function(w){ const p = PEOPLE[w.who], v = S && S.gxPorte && S.gxPorte[w.who];
+  if (!p || !v) return _w(w); const old = p.clothes; if (v.pull) p.clothes = v.pull.c; _w(w); p.clothes = old;
+  if (v.echarpe && !p.kid && !(w.who === 'job' && (tday < 0.27 || tday > 0.85))){ const x = Math.round(w.px), y = Math.round(w.py); R(x-1, y-5, 3, 1, v.echarpe.c); R(x+1, y-4, 1, 2, v.echarpe.c); } }; }
+{ const _p = drawPlayer; drawPlayer = function(){ const v = S && S.gxPorte && S.gxPorte.toi; if (!v || !player) return _p();
+  const L = myLook(), old = L.clothes; if (v.pull) L.clothes = v.pull.c; _p(); L.clothes = old;
+  if (v.echarpe){ const x = Math.round(player.px), y = Math.round(player.py); R(x-2, y-7, 5, 1, v.echarpe.c); R(x+2, y-6, 1, 3, v.echarpe.c); R(x-2, y-7, 5, 1, 'rgba(255,255,255,.12)'); } }; }
+
+/* ---------- le dessin des grands bâtiments (ancre en bas à gauche, 2 × 2 cases) ---------- */
+function drawGrand(id, g, ox, oy, wl){
+  const X = ox, Y = oy - 16, W = 32;   // zone 32 × 32 : de Y à oy + 16
+  R(X + 1, oy + 14, 31, 2, 'rgba(0,0,0,.16)');
+  if (!g.fini){ const p = progres(id), h = Math.round(4 + p*16);
+    R(X + 3, oy + 13, 26, 2, '#a08868');
+    for (let k = 0; k < 6; k++) R(X + 2 + k*5, oy + 6, 1, 8, '#8a6a48'); R(X + 2, oy + 7, 27, 1, '#c9a070');
+    R(X + 5, oy + 13 - h, 22, h, '#cfc4b0'); for (let k = 0; k < h; k += 3) R(X + 5, oy + 13 - h + k, 22, 1, '#b8ac96');
+    R(X + 4, oy + 11 - h - 4, 1, h + 6, '#8a6a48'); R(X + 27, oy + 11 - h - 4, 1, h + 6, '#8a6a48'); R(X + 4, oy + 11 - h - 4, 24, 1, '#8a6a48');
+    R(X + 22, oy + 9, 6, 4, '#8a5a3b'); R(X + 22, oy + 9, 6, 1, '#a0703f'); R(X + 1, oy + 10, 4, 4, '#9a9ea4');
+    if (Math.floor(now/600) % 2 && p > 0) R(X + 15, oy + 11 - h - 6, 2, 2, '#f2c14e');
+    return; }
+  const P = (c) => ({mairie:['#e8e2d4', '#4a6a9a', '#3a4a6a'], halle:['#c99a6b', '#8a4a2e', '#6b3a22'], boulangerie:['#f4ead4', '#c8553d', '#9a3a2a'], couture:['#ead0e0', '#8e6bbf', '#6b4a8b'], biblio:['#d8c8b0', '#2f7a8a', '#1f5560'], fetes:['#c9a070', '#5aa04e', '#3a7a3a']})[id];
+  const [mur, toit, toit2] = P();
+  const win = (x, y) => { R(x, y, 4, 4, '#ffffff'); R(x, y, 4, 4, wl && curDark > 0.3 ? '#ffd36b' : '#7ab0d8'); R(x + 2, y, 1, 4, '#ffffff'); R(x, y + 2, 4, 1, '#ffffff'); if (wl) lights.push({x, y, w:4, h:4, kind:'pane'}); };
+  if (id === 'halle'){
+    R(X + 2, Y + 10, 28, 3, toit); R(X + 4, Y + 7, 24, 3, toit2); R(X + 8, Y + 5, 16, 2, toit); for (let k = 0; k < 28; k += 4) R(X + 2 + k, Y + 12, 2, 1, toit2);
+    for (const px of [4, 14, 26]) R(X + px, Y + 13, 2, 17, '#6b4430');
+    const st = [['#d9534f', '#e8913a'], ['#5aa04e', '#f2c14e'], ['#e8e0c8', '#c9a070']];
+    st.forEach(([a, b], k) => { R(X + 6 + k*7, oy + 6, 6, 4, '#8a5a3b'); R(X + 7 + k*7, oy + 4, 2, 2, a); R(X + 9 + k*7, oy + 5, 2, 1, b); });
+    R(X + 12, Y + 1, 8, 4, '#f4efe6'); R(X + 13, Y + 2, 6, 2, '#5aa04e');
+    if (wl && curDark > 0.3) lights.push({x:X + 16, y:oy, r:14});
+    return; }
+  // murs
+  R(X + 3, Y + 12, 26, 18, mur); R(X + 3, Y + 12, 26, 1, 'rgba(255,255,255,.25)'); R(X + 3, oy + 12, 26, 2, 'rgba(0,0,0,.12)');
+  // toit
+  for (let k = 0; k < 9; k++) R(X + 1 + k, Y + 12 - k, 30 - 2*k, 1, k % 3 === 2 ? toit2 : toit);
+  R(X + 1, Y + 12, 30, 1, toit2);
+  // porte
+  R(X + 13, oy + 4, 6, 10, '#6b4430'); R(X + 13, oy + 4, 6, 1, '#8a5a3b'); R(X + 17, oy + 9, 1, 1, '#f2c14e');
+  win(X + 6, Y + 16); win(X + 22, Y + 16); win(X + 6, oy + 4); win(X + 22, oy + 4);
+  if (id === 'mairie'){ R(X + 14, Y + 2, 4, 4, '#f4efe6'); R(X + 15, Y + 3, 2, 2, '#4a4a58'); R(X + 15, Y - 6, 1, 7, '#6b4430'); R(X + 16, Y - 6, 5, 3, '#4a8fd0'); R(X + 16, Y - 5, 5, 1, '#f4efe6'); R(X + 10, oy + 2, 12, 1, '#c9c0ae'); }
+  if (id === 'boulangerie'){ for (let k = 0; k < 13; k++) R(X + 3 + k*2, oy + 1, 2, 2, k % 2 ? '#f4efe6' : '#d9534f'); R(X + 13, Y + 14, 6, 3, '#e8c88a'); R(X + 14, Y + 15, 4, 1, '#c99a6b'); R(X + 24, Y + 2, 3, 6, '#8a8a98'); if (Math.floor(now/500) % 3) R(X + 25, Y - 1 - (Math.floor(now/500) % 3), 2, 2, 'rgba(240,240,240,.7)'); }
+  if (id === 'couture'){ R(X + 13, Y + 13, 6, 4, '#f4efe6'); R(X + 14, Y + 14, 2, 2, '#e85a7a'); R(X + 16, Y + 14, 2, 2, '#4a8fd0'); R(X + 15, Y + 13, 1, 4, '#8a5a3b'); for (let k = 0; k < 6; k++) R(X + 4 + k*4, oy + 2, 2, 1, COULEURS[k][0]); }
+  if (id === 'biblio'){ R(X + 13, Y + 5, 6, 5, '#f4efe6'); R(X + 14, Y + 6, 4, 3, '#7ab0d8'); for (let k = 0; k < 4; k++){ R(X + 6 + k, oy + 5, 1, 3, ['#d9534f', '#4a8fd0', '#5aa04e', '#f2c14e'][k]); R(X + 22 + k, oy + 5, 1, 3, ['#8e6bbf', '#e8913a', '#d9534f', '#4a8fd0'][k]); } }
+  if (id === 'fetes'){ for (let k = 0; k < 14; k++) R(X + 2 + k*2, Y + 13 + (k % 2), 1, 1, ['#ef6f8a', '#f2c14e', '#6aa9e0'][k % 3]); if (wl && curDark > 0.3) for (let k = 0; k < 14; k += 3) lights.push({x:X + 2 + k*2, y:Y + 13, w:1, h:1, kind:'pane'}); R(X + 12, oy + 2, 8, 12, '#8a5a3b'); R(X + 16, oy + 2, 1, 12, '#6b4430'); }
+}
+{ const _d = drawObject; drawObject = function(o, ox, oy, x, y, wl){
+  if (o === BLOC) return;
+  if (o === ANCRE){ const e = chantierDe(y*N + x); if (e) drawGrand(e[0], e[1], ox, oy, wl); return; }
+  if (o === TROUVE){ R(ox + 5, oy + 12, 6, 1, 'rgba(0,0,0,.15)'); const q = ILO.q.find; const c = q ? (QPERS[q.who].trouve || ['#f2c14e', '#fff'])[0] : '#f2c14e'; R(ox + 6, oy + 8, 4, 4, c); R(ox + 7, oy + 7, 2, 1, c); R(ox + 7, oy + 9, 1, 1, '#fff');
+    if ((now/350 + x) % 5 < 1){ R(ox + 11, oy + 5, 1, 3, '#fff'); R(ox + 10, oy + 6, 3, 1, '#fff'); } if (wl) lights.push({x:ox + 8, y:oy + 9, r:5}); return; }
+  return _d.apply(this, arguments); }; }
+
+/* ---------- les habitants qu'on connaît, et leurs quêtes ---------- */
+const ILO = {pop:[]};
+Object.defineProperty(ILO, 'q', {get: () => S.gxQ || (S.gxQ = {p:{}, find:null, last:0})});
+const QPERS = {
+  tomas:{P:2, trait:'Sent le sel et le café.', pourquoi:'Le poisson est bon par ici, et ton port me plaît.', trouve:['#f2c14e', '#d9534f'], fin:'Je vais te dire un secret : les plus beaux coquillages se cachent juste après la marée. Tu en trouveras plus souvent, maintenant.',
+    steps:[{txt:'Donner 4 🪵 pour réparer la barque de Tomas', dit:'Ma barque a pris l’eau en venant… Tu aurais un peu de bois pour la réparer ?', give:{b:4}},
+      {txt:'Retrouver les 3 flotteurs de son filet sur la plage', dit:'Mon filet s’est déchiré pendant la tempête : les flotteurs sont partis sur la plage. Tu m’aides à les retrouver ?', find:{n:3, ou:'plage', nom:'flotteur'}},
+      {txt:'Donner 3 🐟 pour le fumoir de Tomas', dit:'Avec mon filet réparé, je peux enfin préparer le fumoir. Il me faudrait trois poissons pour commencer !', give:{poisson:3}}],
+    prix:() => { S.gxCoqBonus = true; S.res.k = (S.res.k || 0) + 3; return '+3 🐚 · les coquillages rares sortent plus souvent'; }},
+  kofi:{P:5, trait:'A toujours un crayon derrière l’oreille.', pourquoi:'On m’a dit qu’il y avait du travail pour un charpentier, ici.',
+    steps:[{txt:'Donner 8 🪵 pour l’atelier de Kofi', dit:'Je voudrais m’installer un petit atelier. Il me faudrait du bois, beaucoup de bois !', give:{b:8}},
+      {txt:'Avoir 3 maisons sur ton île', dit:'Un charpentier a besoin de voisins ! Quand il y aura trois maisons, je serai content.', ok:() => maisonsIle() >= 3},
+      {txt:'Donner 5 🪨 pour la cheminée de l’atelier', dit:'Il ne manque plus que la cheminée : quelques pierres, et c’est fini.', give:{p:5}}],
+    prix:() => { unlock('ɹ', true); unlock('ʃ', true); S.bonheur = bonheur() + 1; return '☀️ +1 · tu peux construire l’établi et l’enseigne de Kofi'; }},
+  margaux:{P:6, trait:'Mesure tout, même les nuages.', pourquoi:'Ton village grandit : il lui faut de vrais bâtiments, et une architecte !',
+    steps:[{txt:'Margaux trace le chantier de la mairie', dit:'Ton village mérite une vraie mairie. Je trace le chantier tout de suite !', ok:() => !!grands().mairie, debut:() => ouvreChantier('mairie')},
+      {txt:'Terminer la mairie (touche le chantier ✋ pour livrer)', dit:'Le chantier est prêt. Apporte du bois, de la pierre et quelques coquillages : on construit ensemble !', ok:() => grandFait('mairie')}],
+    fin:'Bravo ! Avec la mairie, d’autres chantiers vont pouvoir s’ouvrir : la halle du marché, la salle des fêtes…',
+    prix:() => { S.bonheur = bonheur() + 1; return '☀️ +1 · d’autres grands bâtiments arriveront'; }},
+  yuna:{P:7, trait:'Peut retenir sa respiration très, très longtemps.', pourquoi:'Les fonds sont magnifiques autour de tes îles. Je viens plonger !', trouve:['#f4efe6', '#cfe0ea'],
+    steps:[{txt:'Retrouver les 3 perles de Yuna sur la plage', dit:'J’ai perdu mon collier de perles en plongeant… La mer a dû les rejeter sur la plage.', find:{n:3, ou:'plage', nom:'perle'}},
+      {txt:'Donner 5 🐚 pour refaire le collier', dit:'Avec quelques coquillages, je pourrai refaire un collier encore plus beau !', give:{k:5}}],
+    prix:() => { unlock('Ā', true); const A = alb(), r = COQS.filter(q => !A.coq.includes(q.id)); let t = 'tu peux construire le ponton de plongée'; if (r.length){ const q = rpick(r); A.coq.push(q.id); t += ` · un coquillage rare pour ton album : ${q.nom}`; albumPrime(); } return t; }},
+  annick:{P:8, trait:'Connaît chaque poule par son prénom.', pourquoi:'Des champs, des poules… Je me suis dit que je serais bien, ici.',
+    steps:[{txt:'Donner 5 🌾 pour nourrir les poules', dit:'Mes poules ont faim après le voyage ! Tu aurais un peu de blé ?', give:{w:5}},
+      {txt:'Construire un poulailler', dit:'Il faudrait un vrai poulailler pour elles. Tu peux en construire un ?', ok:() => cnt('Ă') >= 1},
+      {txt:'Donner 2 🥚 à Annick pour sa recette', dit:'Je prépare une tarte pour fêter ça. Il me faut deux œufs : touche les poules ✋ !', give:{oeuf:2}}],
+    prix:() => { unlock('Ć', true); S.res.k = (S.res.k || 0) + 4; S.bonheur = bonheur() + 1; return '☀️ +1 · +4 🐚 · tu peux construire une longère'; }},
+  lina:{P:9, trait:'Se lève avant tout le monde, même le soleil.', pourquoi:'Une île sans boulangerie, ce n’est pas possible !',
+    steps:[{txt:'Lina trace le chantier de la boulangerie', dit:'Je vais ouvrir une boulangerie ! Il faut juste… la construire.', ok:() => !!grands().boulangerie, debut:() => ouvreChantier('boulangerie')},
+      {txt:'Terminer la boulangerie', dit:'Apporte ce qu’il faut au chantier, et bientôt ça sentira bon le pain chaud.', ok:() => grandFait('boulangerie')},
+      {txt:'Faire un pain à la boulangerie', dit:'Mon four est chaud ! Viens faire ton premier pain : touche la boulangerie ✋.', ok:() => (istat().pain || 0) >= 1},
+      {txt:'Apporter un gâteau 🍰 à Lina', dit:'Et maintenant, le grand défi : un gâteau ! Des œufs, du lait, du blé…', give:{gateau:1}}],
+    prix:() => { unlock('2', true); S.bonheur = bonheur() + 1; return '☀️ +1 · tu peux construire un café'; }},
+  germaine:{P:10, trait:'Connaît toutes les nouvelles avant tout le monde.', pourquoi:'Plus il y a de monde, plus il y a de courrier ! Je m’occupe de tout.',
+    steps:[{txt:'Germaine ouvre le tableau des commandes', dit:'Les habitants m’ont donné leurs listes de courses. Je les afficherai au village : tu pourras leur livrer ce qu’ils demandent !', ok:() => true},
+      {txt:'Livrer 3 commandes des habitants', dit:'Les commandes sont dans le panneau du village 🏘️. Chaque livraison rapporte des coquillages !', ok:() => (istat().cmd || 0) >= 3}],
+    prix:() => { unlock('ȑ', true); S.res.k = (S.res.k || 0) + 4; return '+4 🐚 · tu peux construire une boîte aux lettres'; }},
+  paloma:{P:11, trait:'Tricote même en marchant.', pourquoi:'J’ai entendu parler de tes moutons… Je suis couturière !',
+    steps:[{txt:'Donner 3 🧶 laine à Paloma', dit:'Avant tout, il me faut de la laine. Tes moutons en donnent une fois par jour : touche-les ✋ !', give:{laine:3}},
+      {txt:'Paloma trace le chantier de l’atelier de couture', dit:'Avec ça, je peux commencer. Construisons un atelier de couture !', ok:() => !!grands().couture, debut:() => ouvreChantier('couture')},
+      {txt:'Terminer l’atelier de couture', dit:'Livre ce qu’il faut au chantier, et on tricote !', ok:() => grandFait('couture')},
+      {txt:'Tricoter un vêtement et l’offrir à un habitant', dit:'Tricote une écharpe ou un pull à l’atelier, puis offre-le depuis le panneau du village 🏘️. Ils le porteront !', ok:() => (istat().offerts || 0) >= 1}],
+    prix:() => { unlock('Ɩ', true); S.bonheur = bonheur() + 1; return '☀️ +1 · tu peux construire des coussins en laine'; }},
+  elias:{P:12, trait:'Parle aux arbres, et parfois ils répondent.', pourquoi:'Je cherchais le silence. Ici, il y a le bruit de la mer, c’est encore mieux.',
+    steps:[{txt:'Avoir 5 plantes dans ton herbier 📖', dit:'Je collectionne les plantes rares. Montre-moi ton herbier quand il en aura cinq !', ok:() => alb().pl.length >= 5},
+      {txt:'Elias trace le chantier de la bibliothèque', dit:'Tu as l’œil ! Il faudrait une bibliothèque pour ranger tout ce savoir.', ok:() => !!grands().biblio, debut:() => ouvreChantier('biblio')},
+      {txt:'Terminer la bibliothèque', dit:'Livre ce qu’il faut au chantier. J’ai déjà plein de livres dans mes valises !', ok:() => grandFait('biblio')}],
+    prix:() => { unlock('Ɨ', true); unlock('Ɣ', true); S.bonheur = bonheur() + 1; return '☀️ +1 · tu peux construire une boîte à livres et un salon de lecture'; }},
+  ondine:{P:13, trait:'A toujours une abeille dans les cheveux.', pourquoi:'Tes jardins sont pleins de fleurs. Mes abeilles adorent déjà !', trouve:['#f2c14e', '#2b2b30'],
+    steps:[{txt:'Retrouver les 3 essaims envolés d’Ondine', dit:'Mes abeilles se sont envolées pendant le voyage ! Elles se sont posées quelque part sur ton île.', find:{n:3, ou:'ile', nom:'essaim'}},
+      {txt:'Donner 1 🍰 gâteau à Ondine', dit:'Pour fêter ça, un petit gâteau ? Je mettrai du miel dessus !', give:{gateau:1}}],
+    prix:() => { unlock('ƫ', true); S.res.k = (S.res.k || 0) + 4; S.bonheur = bonheur() + 1; return '☀️ +1 · +4 🐚 · tu peux construire des nichoirs'; }}
+};
+const SKIP_MS = 15*60000;
+function portrait(who){ try { const c = D.createElement('canvas'); c.width = c.height = 16; drawPortrait(c, PEOPLE[who]); return upscale(c); } catch(e){ return ''; } }
+function direQ(who, txt, extra){ ILO.pop.push(`<img class="gx-pp" src="${portrait(who)}"><h2>${PEOPLE[who].name}</h2><p>« ${txt} »</p>${extra || ''}`); }
+function arriveePerso(who){
+  const base = PEOPLE[who], Q = QPERS[who];
+  const v = Object.assign({}, base, {trait:Q.trait, venu:true, presente:false, pourquoi:Q.pourquoi});
+  (S.vill || (S.vill = {}))[who] = v; PEOPLE[who] = v;
+  const t = pitchTent(who); if (t == null){ delete S.vill[who]; PEOPLE[who] = base; return false; }
+  if (!S.met.includes(who)) S.met.push(who); wantHouse(who, true); S.faits[who] = [Q.trait];
+  ILO.q.p[who] = {step:0, t0:Date.now(), fini:false, coeurs:0};
+  save(); try { syncWalkers(); } catch(e){} forceDraw = true;
+  ILO.pop.push(`<img class="gx-pp" src="${portrait(who)}"><h2>${v.name} arrive !</h2><p class="gx-sm">${v.role}</p><p>« Bonjour ! ${Q.pourquoi} »</p><p class="gx-sm">${v.name} a planté sa tente. Ses demandes sont dans le panneau du village 🏘️ → 📜 Les habitants.</p>`);
+  debutEtape(who, true);
+  return true;
+}
+function debutEtape(who, silencieux){
+  const st = ILO.q.p[who], s = QPERS[who].steps[st.step]; if (!s) return;
+  st.t0 = Date.now(); if (s.debut) s.debut();
+  if (s.find) ILO.q.find = {who, n:s.find.n, ou:s.find.ou, nom:s.find.nom, at:[]};
+  if (!silencieux) direQ(who, s.dit, `<p class="gx-sm">📜 ${s.txt}</p>`); else ILO.pop.push(`<p>« ${s.dit} »</p><p class="gx-sm">📜 ${s.txt}</p>`);
+  save();
+}
+function etapeFaite(who){
+  const st = ILO.q.p[who], Q = QPERS[who]; st.step++; st.coeurs = (st.coeurs || 0) + 1;
+  if (ILO.q.find && ILO.q.find.who === who){ for (const i of ILO.q.find.at) if (O[i] === TROUVE) O[i] = null; ILO.q.find = null; forceDraw = true; }
+  if (st.step >= Q.steps.length){ st.fini = true; const r = Q.prix(); save(); renderRes(true); direQ(who, Q.fin || 'Merci pour tout ! Je me sens chez moi, ici.', `<p>💛 Quête terminée · ${r}</p>`); return; }
+  toast(`💛 ${PEOPLE[who].name} est content·e !`, 1500); debutEtape(who);
+}
+function trouveTick(){
+  const f = ILO.q.find; if (!f) return; f.at = f.at.filter(i => O[i] === TROUVE);
+  const manque = f.n - f.at.length; if (manque <= 0) return;
+  const land = mainLandSet(), ok = f.ou === 'plage' ? (i => land[i] && G[i] === 's' && !O[i] && !fogAt(i % N, (i/N)|0)) : (i => land[i] && (G[i] === 'g' || G[i] === 's') && !O[i] && !fogAt(i % N, (i/N)|0));
+  const n = spawnAround(TROUVE, manque, ok); f.at.push(...n); if (n.length){ save(); forceDraw = true; }
+}
+function trouve(i){
+  const f = ILO.q.find; O[i] = null; forceDraw = true; if (!f) return; f.at = f.at.filter(j => j !== i); f.n--; heartsAt(i);
+  if (f.n <= 0){ const who = f.who; ILO.q.find = null; save(); etapeFaite(who); }
+  else { toast(`✨ Un ${f.nom} ! Encore ${f.n} à trouver.`, 1500); save(); }
+}
+function questsTick(){
+  const Q = ILO.q, P = palierN();
+  // une arrivée à la fois, avec un peu d'air entre deux
+  if (Date.now() - (Q.last || 0) > 120000){
+    for (const [who, d] of Object.entries(QPERS)) if (P >= d.P && !Q.p[who] && !(S.vill && S.vill[who])){ if (arriveePerso(who)) Q.last = Date.now(); break; }
+  }
+  for (const [who, st] of Object.entries(Q.p)){ if (st.fini) continue; const s = QPERS[who].steps[st.step]; if (!s){ st.fini = true; continue; }
+    if (s.debut && s.ok && !s.ok()) s.debut();   // un chantier qui n'avait pas trouvé de place réessaie
+    if (s.find && !Q.find) Q.find = {who, n:s.find.n, ou:s.find.ou, nom:s.find.nom, at:[]};
+    if (s.ok && s.ok()) etapeFaite(who); }
+  trouveTick();
+  // les chantiers de Margaux
+  if (grandFait('mairie') && P >= 10) ouvreChantier('halle');
+  if (grandFait('mairie') && P >= 13) ouvreChantier('fetes');
+}
+function passerEtape(who){ const st = ILO.q.p[who]; if (!st || st.fini) return; etapeFaite(who); openHabitants(); }
+function donnerEtape(who){ const st = ILO.q.p[who], s = QPERS[who].steps[st.step]; if (!s || !s.give || !aTout(s.give)) return; donne(s.give); etapeFaite(who); openHabitants(); }
+function openHabitants(){
+  let h = `<button type="button" class="gx-back" data-ilo="village">← Village</button><h2>📜 Les habitants</h2>`;
+  const connus = Object.keys(ILO.q.p);
+  if (!connus.length) h += `<p class="gx-sm">Personne pour l’instant… Quelqu’un arrivera bientôt, au fil des paliers.</p>`;
+  for (const who of connus){ const st = ILO.q.p[who], Q = QPERS[who], p = PEOPLE[who], s = Q.steps[st.step];
+    h += `<div class="gx-hab"><img src="${portrait(who)}"><div style="flex:1"><b>${p.name}</b> <span class="gx-sm">${p.role}</span> <span class="gx-cs">${'💛'.repeat(Math.min(5, st.coeurs || 0))}</span>`;
+    if (st.fini) h += `<div class="gx-sm">✓ Quête terminée</div>`;
+    else if (s){ h += `<div class="gx-sm">${st.step + 1}/${Q.steps.length} · ${s.txt}${s.find && ILO.q.find && ILO.q.find.who === who ? ` (encore ${ILO.q.find.n})` : ''}</div>`;
+      if (s.give) h += `<button type="button" class="gx-claim" data-qgive="${who}"${aTout(s.give) ? '' : ' disabled'}>Donner ${listeTxt(s.give)}</button>`;
+      if (Date.now() - st.t0 > SKIP_MS) h += `<button type="button" class="gx-skip" data-qskip="${who}">Passer cette étape</button>`; }
+    if (hasHouse(who) && vets().length) h += `<button type="button" class="gx-skip" data-offrir="${who}">🎁 Offrir un vêtement</button>`;
+    h += `</div></div>`; }
+  const autres = villois().filter(id => !QPERS[id]);
+  if (autres.length && vets().length){ h += `<h3>Les autres habitants</h3>`; for (const id of autres) h += `<div class="gx-row"><div style="flex:1"><b>${PEOPLE[id].name}</b></div><button type="button" class="gx-skip" data-offrir="${id}">🎁 Offrir</button></div>`; }
+  gxSheet(h);
+}
+
+/* ---------- les commandes des habitants (avec Germaine) ---------- */
+const cmds = () => S.gxCmd || (S.gxCmd = {list:[], next:0});
+function cmdPossibles(){
+  const k = ['b', 'p', 'poisson', 'w'], A = S.gxAni ? S.gxAni.list.map(a => a.k) : [];
+  if (A.includes('poule')) k.push('oeuf'); if (A.includes('mouton')) k.push('laine'); if (A.includes('vache') || A.includes('chevre')) k.push('lait');
+  if (grandFait('boulangerie')) k.push('pain', 'gateau'); if (grandFait('couture')) k.push('echarpe'); return k;
+}
+function nouvelleCmd(){
+  const qui = villois(); if (!qui.length) return null; const who = rpick(qui), pos = cmdPossibles(), want = {};
+  const n = 1 + rint(2); for (let j = 0; j < n; j++){ const k = rpick(pos); const q = ['b', 'p', 'w'].includes(k) ? 3 + rint(4) : k === 'poisson' ? 2 + rint(2) : ['gateau', 'echarpe'].includes(k) ? 1 : 1 + rint(2); want[k] = (want[k] || 0) + q; }
+  let val = 0; for (const [k, q] of Object.entries(want)) val += (PROD[k] ? PROD[k][3] : 0.4)*q;
+  return {who, want, prix:Math.max(2, Math.round(val)), soleil:val >= 6};
+}
+function cmdTick(){ const st = ILO.q.p.germaine; if (!st || st.step < 1) return; const C_ = cmds();
+  if (C_.list.length < 2 && Date.now() > C_.next){ const c = nouvelleCmd(); if (c){ C_.list.push(c); C_.next = Date.now() + 4*60000; save(); if (C_.list.length === 1) toast(`📮 Nouvelle commande de ${PEOPLE[c.who].name} !`, 2000); } } }
+function cmdHTML(){
+  const st = ILO.q.p.germaine; if (!st || st.step < 1) return ''; const C_ = cmds();
+  let h = `<div class="gx-card"><b>📮 Les commandes</b>`;
+  if (!C_.list.length) h += `<div class="gx-sm">Pas de commande pour l’instant. Germaine en apportera bientôt.</div>`;
+  C_.list.forEach((c, k) => { h += `<div class="gx-row"><div style="flex:1"><b>${(PEOPLE[c.who] || {}).name || '?'}</b> voudrait ${listeTxt(c.want)}<div class="gx-sm">+${c.prix} 🐚${c.soleil ? ' · ☀️ +1' : ''}</div></div><button type="button" class="gx-claim" data-cmd="${k}"${aTout(c.want) ? '' : ' disabled'}>Livrer</button></div>`; });
+  return h + `</div>`;
+}
+function livrerCmd(k){ const C_ = cmds(), c = C_.list[k]; if (!c || !aTout(c.want)) return; donne(c.want); C_.list.splice(k, 1); S.res.k = (S.res.k || 0) + c.prix; if (c.soleil) S.bonheur = bonheur() + 1; iUp('cmd');
+  const h = homeOf(c.who); if (h != null) heartsAt(h); C_.next = Math.min(C_.next, Date.now() + 90000); save(); renderRes(true); toast(`📮 Livré ! +${c.prix} 🐚${c.soleil ? ' · ☀️ +1' : ''}`, 1800); openVillage(); }
+
+/* ---------- le garde-manger et la vente ---------- */
+function openProduits(){
+  let h = `<button type="button" class="gx-back" data-ilo="village">← Village</button><h2>🧺 Tes produits</h2>`;
+  const ks = Object.keys(PROD);
+  h += `<div class="gx-prods">${ks.map(k => `<div><span>${PROD[k][0]}</span><b>${avoir(k)}</b><small>${PROD[k][2]}</small></div>`).join('')}</div>`;
+  if (vets().length) h += `<p class="gx-sm">Vêtements : ${vets().map(v => `${emo(v.t)} ${v.n}`).join(', ')}</p>`;
+  if (peutVendre()){ h += `<h3>Vendre ${grandFait('halle') ? '(prix de la halle)' : 'au marché'}</h3>`;
+    for (const k of ks) if (avoir(k) > 0) h += `<div class="gx-row"><div style="flex:1">${PROD[k][0]} ${PROD[k][1]} : ${prixVente(k)} 🐚</div><button type="button" class="gx-claim" data-vend="${k}">Vendre 1</button></div>`;
+    if (!ks.some(k => avoir(k) > 0)) h += `<p class="gx-sm">Rien à vendre pour l’instant.</p>`; }
+  else h += `<p class="gx-sm">Pour vendre tes produits, construis un marché ou la halle.</p>`;
+  h += `<p class="gx-sm">Tes produits servent aussi aux recettes, aux commandes et aux quêtes des habitants.</p>`;
+  gxSheet(h);
+}
+function vendre(k){ if (avoir(k) < 1 || !peutVendre()) return; prendre(k, 1); const p = prixVente(k); S.res.k = (S.res.k || 0) + p; save(); renderRes(true); toast(`+${p} 🐚`, 900); openProduits(); }
+
+/* ---------- la boutique du village ---------- */
+const BOUT_DECO = [['ɱ', 18], ['ɖ', 8], ['Ơ', 6], ['˵', 6], ['˴', 5], ['Ɵ', 5], ['ʬ', 4], ['ʯ', 6], ['ʮ', 7], ['ƫ', 4], ['Ʒ', 4], ['ɧ', 14], ['ˢ', 12], ['3', 12], ['Ȯ', 8], ['ʔ', 6], ['ā', 8], ['ǅ', 6], ['ø', 10], ['ð', 9], ['Ȁ', 15], ['Ȃ', 15], ['Ȉ', 15], ['Ȋ', 18], ['˲', 5]];
+const BOUT_ANI = [['canard', 2, 8, '🦆 Deux canards', 'Ils barbotent au bord de l’eau.'], ['lapin', 2, 8, '🐇 Deux lapins', 'Ils grignotent près des maisons.'], ['chevre', 1, 10, '🐐 Une chèvre', 'Elle donne du lait 🥛, une fois par jour.'], ['chat2', 1, 12, '🐈 Un deuxième chat', 'Un compagnon pour le premier.'], ['collier', 0, 4, '🔴 Un collier pour le chien', 'Rouge, avec une petite médaille.']];
+const bout = () => S.gxBout2 || (S.gxBout2 = {});
+function openBoutique(onglet){
+  onglet = onglet || 'deco';
+  let h = `<button type="button" class="gx-back" data-ilo="village">← Village</button><h2>🏪 La boutique du village</h2><p class="gx-sm">Tu as ${S.res.k || 0} 🐚.</p><div class="gx-tabs"><button type="button" class="gx-tab${onglet === 'deco' ? ' on' : ''}" data-bt="deco">🪴 Décorations</button><button type="button" class="gx-tab${onglet === 'ani' ? ' on' : ''}" data-bt="ani">🐾 Animaux</button></div>`;
+  if (onglet === 'deco'){ h += `<p class="gx-sm">Une fois achetée, une décoration se construit autant que tu veux (avec ses matériaux habituels).</p><div class="gx-alb">`;
+    for (const [id, prix] of BOUT_DECO){ const t = toolOf(id); if (!t) continue; const c = D.createElement('canvas'); c.width = 16; c.height = 20; try { drawIconTo(t, c); } catch(e){}
+      const a = unlocked(id); h += `<div${a ? '' : ''}><img src="${c.toDataURL()}"><b>${t.name}</b>${a ? '<small>✓ À toi</small>' : `<button type="button" class="gx-claim" data-bdeco="${id}"${(S.res.k || 0) < prix ? ' disabled' : ''}>${prix} 🐚</button>`}</div>`; }
+    h += `</div>`; }
+  else { for (const [k, n, prix, nom, desc] of BOUT_ANI){ const a = bout()[k]; if (k === 'collier' && !S.gxChien) continue; if (k === 'chat2' && !S.gxChat) continue;
+      h += `<div class="gx-row"><div style="flex:1"><b>${nom}</b><div class="gx-sm">${desc}</div></div>${a ? '<span class="gx-sm">✓</span>' : `<button type="button" class="gx-claim" data-bani="${k}"${(S.res.k || 0) < prix ? ' disabled' : ''}>${prix} 🐚</button>`}</div>`; }
+    if (!S.gxChat) h += `<p class="gx-sm">Le chat, c’est Gaspard qui l’apporte… Et le chien ? Il faudra le trouver.</p>`; }
+  gxSheet(h);
+}
+function achete(type, id){
+  if (type === 'deco'){ const e = BOUT_DECO.find(([x]) => x === id); if (!e || (S.res.k || 0) < e[1] || unlocked(id)) return; S.res.k -= e[1]; unlock(id, true); save(); renderRes(true); toast(`🏪 ${toolOf(id).name} : tu peux le construire !`, 2000); return openBoutique('deco'); }
+  const e = BOUT_ANI.find(([x]) => x === id); if (!e || (S.res.k || 0) < e[2] || bout()[id]) return; S.res.k -= e[2]; bout()[id] = 1;
+  if (id === 'collier') S.gxCollier = true;
+  else if (id === 'chat2'){ const a = ancre() ?? (player ? player.cy*N + player.cx : null); naitre('chat', 1, a); const L = ani().list; L[L.length - 1].col = 2; L[L.length - 1].libre = true; }
+  else if (id === 'canard'){ const land = mainLandSet(); let a = null; for (let t = 0; t < 400 && a == null; t++){ const i = rint(N*N); if (land[i] && G[i] !== 'w' && near8(i, j => G[j] === 'w') && !fogAt(i % N, (i/N)|0)) a = i; } naitre('canard', e[1], a ?? ancre()); }
+  else naitre(id, e[1], ancre());
+  save(); renderRes(true); toast(`🏪 ${e[3]} ! Ils arrivent au village.`, 2000); openBoutique('ani');
+}
+
+/* ---------- les liens avec le reste ---------- */
+el('gxSheetC').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+  if (d.ilo === 'village') return openVillage();
+  if (d.ilo === 'habitants') return openHabitants();
+  if (d.ilo === 'boutique') return openBoutique();
+  if (d.ilo === 'produits') return openProduits();
+  if (d.ilo === 'porter'){ gxClose(); return openPorter(); }
+  if (d.qgive) return donnerEtape(d.qgive);
+  if (d.qskip) return passerEtape(d.qskip);
+  if (d.offrir){ gxClose(); return offrirA(d.offrir); }
+  if (d.cmd != null) return livrerCmd(+d.cmd);
+  if (d.vend) return vendre(d.vend);
+  if (d.bt) return openBoutique(d.bt);
+  if (d.bdeco) return achete('deco', d.bdeco);
+  if (d.bani) return achete('ani', d.bani);
+});
+const iloBoutons = () => `<div class="gx-ilob"><button type="button" data-ilo="habitants">📜 Les habitants</button><button type="button" data-ilo="produits">🧺 Produits</button>${palierN() >= 4 ? '<button type="button" data-ilo="boutique">🏪 Boutique</button>' : ''}${vets().length || (portes().toi) ? '<button type="button" data-ilo="porter">🪞 Mes vêtements</button>' : ''}</div>`;
+const chantiersHTML = () => { const e = Object.entries(grands()).filter(([, g]) => !g.fini); if (!e.length) return '';
+  return `<div class="gx-card"><b>🏗️ Chantiers en cours</b>${e.map(([id]) => `<div class="gx-sm">${GRANDS_B[id].emo} ${GRANDS_B[id].nom} : ${Math.round(100*progres(id))} % · touche le chantier ✋ pour livrer</div>`).join('')}</div>`; };
+{ const _h = handAt; handAt = function(i){ const [x, y] = xy(i);
+  if ((O[i] === ANCRE || O[i] === BLOC) && !fogAt(x, y)){ let a = i; if (O[i] === BLOC){ for (const d of [0, -1, N, N - 1]) if (O[i + d] === ANCRE && chantierDe(i + d)){ a = i + d; break; } } const e = chantierDe(a); if (e) return openGrand(e[0]); return; }
+  if (O[i] === TROUVE && !fogAt(x, y)) return trouve(i);
+  return _h(i); }; }
+function iloTick(){
+  if (!S.started) return; ilomerMigre(); questsTick(); cmdTick();
+  if (ILO.pop.length && !D.querySelectorAll('.gx-ov:not([hidden])').length && !dialogOpen()) gxPop(ILO.pop.shift());
+}
+
+window.gxDebug = {ILO, QPERS, grands, ouvreChantier, livrer, openGrand, openBat, openHabitants, openBoutique, openProduits, achete, vendre, prods, vets, porter, offrirA, cmds, livrerCmd, nouvelleCmd, questsTick, iloTick, passerEtape, donnerEtape, arriveePerso, trouveTick, placeGrand, ani, animauxTick, aniAt, caresse, naitre, openLanternes, ln, fete, planFete, feteTick, feteMatin, enFete, openAlbum, planteTick, cueillir, tempete, tempeteTick, reparer, alb, PLANTES, COQS, openRang, rangTick, rg, rst, defisTick, noelTick, dst, stats, openFleur, openGrenier, ruinesTick, fl, gr, finMystere, croixTick, creuser, archMatin, openCanoe, cn, openRace, race, startRace, openBroc, openVillage, PALIERS, palierTick, findClue, towerTap, addBrume, sow, ITEM};
 })();
 
 /* ---------- le démarrage : la page d'accueil, puis l'île ---------- */
