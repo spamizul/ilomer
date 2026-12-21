@@ -9088,10 +9088,11 @@ el('gxSheetC').addEventListener('click', e => {
 function noelTick(){
   if (!S.started) return; const y = new Date().getFullYear() - (new Date().getMonth() === 0 ? 1 : 0), N_ = S.gxNoel || (S.gxNoel = {});
   if (noelNow()){
+    if (N_.an !== y && !S.met.includes('job')) return;
     if (N_.an !== y){ N_.an = y; N_.avant = season; if (season !== 'hiver') setSaison('hiver'); sacAjoute('Â'); sacAjoute('Ñ'); unlock('8', true); save();
       N_.pop = true; }
     if (N_.pop && D.querySelectorAll('.gx-ov:not([hidden])').length === 0 && !dialogOpen()){ N_.pop = false; save();
-      gxPop(`<img class="gx-pp" src="${portrait('job')}"><h2>❄️ La neige !</h2><p class="gx-sm">Job</p><p>« Ça sentait la neige depuis ce matin… Regarde ! C’est bientôt Noël sur l’archipel. Gaspard a mis des décorations dans sa cale, et j’ai glissé un sapin et un bonhomme de neige dans ton sac à dos. »</p>`); }
+      gxPop(`<img class="gx-pp" src="${portrait('job')}"><h2>❄️ La neige !</h2><p class="gx-sm">Job</p><p>« Ça sentait la neige depuis ce matin… Regarde ! C’est bientôt Noël sur l’archipel. ${S.gxGasp0Fait || S.done.includes('gaspard') ? 'Gaspard a mis des décorations dans sa cale, et ' : ''}j’ai glissé un sapin et un bonhomme de neige dans ton sac à dos. »</p>`); }
   } else if (N_.an && !N_.fini && N_.an === y){ N_.fini = true; if (season === 'hiver' && N_.avant && N_.avant !== 'hiver') setSaison(N_.avant); save(); }
 }
 const _gaspDock = gaspDock;
@@ -10086,15 +10087,18 @@ function maisonIle(who, Q){
 function jobTick(){
   if (!S.started || S.met.includes('job')) return;
   const L = O.indexOf('L'); if (L < 0) return;
-  if (pointer == null && !ovOuvert()) pointer = L;
+  if (pointer == null && !ovOuvert() && !fogAt(L % N, (L/N)|0)) pointer = L;
 }
 function rencontreJob(){
   if (S.met.includes('job')) return; S.met.push('job'); pointer = null;
   try { maisonGardien(); syncWalkers(); } catch(e){} save(); forceDraw = true;
-  sayList([B('job', '« Oh ! Une nouvelle tête ! Moi, c’est Job, le gardien du phare. »'), B('job', '« Ça fait bien longtemps que personne n’est venu vivre sur l’île… Je suis content de ne plus être tout seul ! »'), B('job', '« Si tu as besoin d’un conseil, viens me voir. Pour commencer, il te faudrait un toit : je vais t’expliquer. »')]);
+  { const m = mis(); let saute = false; while (MISSIONS[m.k] && MISSIONS[m.k].ok(m)){ if (m.k === 0) saute = true; m.k++; } m.b0 = S.res.b || 0; m.p0 = S.res.p || 0; if (saute) S.gxCabAt = Date.now(); save(); }
+  sayList([B('job', '« Oh ! Une nouvelle tête ! Moi, c’est Job, le gardien du phare. »'),
+    B('job', `« Je t’ai ${fe('vue', 'vu', 'vu·e')} arriver avec ta barque, l’autre soir. Ça fait bien longtemps que personne n’est venu vivre sur l’île… Je suis content de ne plus être tout seul ! »`),
+    B('job', `« Ta cabane tient bien debout${O.includes('Ĉ') ? '' : '… enfin, elle tiendra'} ! Si tu as besoin d’un conseil, viens me voir. »`)]);
 }
 { const _pt = palierTick; palierTick = function(){ if (S && S.started && !S.met.includes('job')) return; if (S && palierN() >= 1 && Date.now() - (S.gxPalAt || 0) < 180000) return; const k = palierN(); const r = _pt.apply(this, arguments); if (palierN() !== k){ S.gxPalAt = Date.now(); save(); } return r; }; }
-{ const _h = handAt; handAt = function(i){ if (S && S.started && !S.met.includes('job') && (O[i] === 'L' || caseVisee(i) === O.indexOf('L'))) return rencontreJob(); return _h(i); }; }
+{ const _h = handAt; handAt = function(i){ if (S && S.started && !S.met.includes('job') && (O[i] === 'L' || caseVisee(i) === O.indexOf('L')) && !fogAt(i % N, (i/N)|0)) return rencontreJob(); return _h(i); }; }
 
 /* ---------- les chantiers : le phare sur place, les autres là où tu veux ---------- */
 const PH_RAIES = [['#d9534f', 'rouges'], ['#3f6fb8', 'bleues'], ['#3f8f5a', 'vertes'], ['#2b2b30', 'noires']];
@@ -11155,7 +11159,7 @@ const banniere = D.createElement('button'); banniere.type = 'button'; banniere.c
 const banniereClic = () => { const m = mis(), x = MISSIONS[m.k]; if (x) gxPop(`<img class="gx-pp" src="${portrait('job')}"><p class="gx-sm">Job</p><h2>${x.t}</h2><p>« ${x.d} »</p>`); };
 function missionsTick(){
   if (!S.started) { banniere.hidden = true; return; }
-  if (!S.met.includes('job')){ const bu = D.getElementById('bulle'); banniere.hidden = D.querySelectorAll('.gx-ov:not([hidden])').length > 0 || !!(bu && !bu.hidden && bu.offsetParent);
+  if (!S.met.includes('job')){ const bu = D.getElementById('bulle'), L = O.indexOf('L'); banniere.hidden = L < 0 || fogAt(L % N, (L/N)|0) || !S.done.includes('arrivee') || D.querySelectorAll('.gx-ov:not([hidden])').length > 0 || !!(bu && !bu.hidden && bu.offsetParent);
     banniere.innerHTML = '<span style="font-size:22px">🗼</span><span><small>Tout en haut du phare</small>Une lumière brille… Va voir qui vit là-bas</span>'; banniere.onclick = () => { const L = O.indexOf('L'); if (L >= 0) pointer = L; }; return; }
   banniere.onclick = banniereClic;
   const m = mis(), x = MISSIONS[m.k]; if (!x){ banniere.hidden = true; return; }
@@ -11175,7 +11179,7 @@ function debutCompagnon(){
 { const _s = gaspSpot; gaspSpot = function(){ const r = _s(); if (r != null || S.gxGasp0Fait) return r;
   const land = mainLandSet(), c = []; for (let i = 0; i < N*N; i++) if (G[i] === 'w' && !O[i] && near4(i, j => land[j] && G[j] === 's') && !fogAt(i % N, (i/N)|0)) c.push(i); return c.length ? rpick(c) : null; }; }
 function gaspardTot(){
-  if (S.gxGasp0Fait || !S.gxT0 || Date.now() - S.gxT0 < 180000 || D.querySelectorAll('.gx-ov:not([hidden])').length) return;
+  if (S.gxGasp0Fait || !S.met.includes('job') || !S.gxT0 || Date.now() - S.gxT0 < 180000 || D.querySelectorAll('.gx-ov:not([hidden])').length) return;
   const g = gasp(); if (g.at != null && O[g.at] === 'Ȝ'){ S.gxGasp0Fait = true; return; }
   if (gaspDock()){ S.gxGasp0Fait = true; save(); ILO.pop.push(`<img class="gx-pp" src="${portrait('job')}"><p class="gx-sm">Job</p><h2>⛵ Une voile !</h2><p>« Tiens, Gaspard, le marchand des mers ! Il ne reste pas longtemps : va vite voir ce qu’il a dans sa cale. Touche son bateau ✋. »</p>`); }
 }
@@ -11444,7 +11448,7 @@ function kofiEtabli(){
 /* ---------- pour les testeurs : passer le temps, sans rien donner de gratuit ---------- */
 function passerTemps(){
   const dit = [], Q = ILO.q, P = palierN();
-  if (S.met.includes('job') && Date.now() - (S.gxPalAt || 0) < 180000){ S.gxPalAt = 0; const p = PALIERS[P]; if (p) dit.push(p.ok() ? `le chapitre « ${p.nom} » peut arriver` : `prochain chapitre : il faut ${p.need || '…'}`); }
+  if (S.met.includes('job') && Date.now() - (S.gxPalAt || 0) < 180000){ S.gxPalAt = 0; const p = PALIERS[P]; if (p) dit.push(p.ok() ? `le chapitre « ${p.nom} » peut arriver` : p.need ? `prochain chapitre : il faut ${p.need}` : 'le chapitre suivant arrive bientôt'); }
   if (Object.entries(QPERS).some(([w, d]) => P >= d.P && !Q.p[w] && !(S.vill && S.vill[w]))){ Q.last = 0; Q.finAt = 0; dit.push('un nouvel habitant approche'); }
   const R_ = rst(); if (R_.at == null && P >= 3){ R_.next = 0; dit.push('une maison aura besoin d’être rangée'); }
   try { const C_ = cmds(); if (C_.list.length < 2 && C_.next > Date.now()){ C_.next = 0; dit.push('une commande arrive'); } } catch(e){}
