@@ -8057,7 +8057,12 @@ drawObject = function(o, ox, oy, x, y, withLights){
 /* ---------- l'interface : un panneau, une fenêtre ---------- */
 let gxPopCur = null;
 try { new MutationObserver(() => { if (el('gxPop').hidden && typeof ILO !== 'undefined') ILO.fermeAt = Date.now(); }).observe(el('gxPop'), {attributes:true, attributeFilter:['hidden']}); } catch(e){}
+/* un mini-jeu est ouvert (course, pêche, ricochets, fleuriste, jeux plein écran…) ? */
+function jeuOuvert(){ try { if (typeof MG !== 'undefined' && MG.open) return true; } catch(e){}
+  if (D.getElementById('pecheBox')) return true;
+  return [...D.querySelectorAll('.gx-ov:not([hidden])')].some(e => e.id !== 'gxSheet' && e.id !== 'gxPop'); }
 function gxPop(html, btns){
+  if (!gxPop.ici && jeuOuvert() && typeof ILO !== 'undefined' && ILO.pop){ ILO.pop.push({html, btns}); return; }   // on ne coupe pas un jeu : la fenêtre attendra la fin
   const p = el('gxPop');
   // une fenêtre est déjà ouverte : elle reviendra juste après celle-ci (rien ne se perd)
   if (!p.hidden && gxPopCur && gxPopCur.html !== html && Date.now() - gxPopCur.t0 < 1500 && typeof ILO !== 'undefined' && ILO.pop) ILO.pop.unshift(gxPopCur);
@@ -8956,7 +8961,7 @@ el('gxFB').addEventListener('click', e => {
   if (b.dataset.a === 'keep'){ const st = beaute(); fl.stems = []; sacAjoute(ITEM.V5); save(); toast(`🏺 Un vase fleuri ${'⭐'.repeat(st)} dans ton sac à dos !`, 2600); }
   if (b.dataset.a === 'give'){ const o = F.order; if (!o || !orderOk(o, fl.stems)) return;
     const st = beaute(), pc = 1 + st; S.res.k = (S.res.k || 0) + pc; S.bonheur = bonheur() + 1; F.done++; fl.stems = []; F.order = newOrderFl(); save(); renderRes(true);
-    gxPop(`<h2>💐 ${'⭐'.repeat(st)}</h2><p>${o.who} adore son bouquet !</p><p>☀️ +1 · +${pc} 🐚</p><p class="gx-sm">Une nouvelle commande t’attend.</p>`); }
+    gxPop.ici = true; setTimeout(() => { gxPop.ici = false; }, 0); gxPop(`<h2>💐 ${'⭐'.repeat(st)}</h2><p>${o.who} adore son bouquet !</p><p>☀️ +1 · +${pc} 🐚</p><p class="gx-sm">Une nouvelle commande t’attend.</p>`); }
   flUI(); flDraw();
 });
 function beaute(){ const s = fl.stems, v = new Set(s).size; let st = 1; if (s.length >= 7 && v >= 3) st = 2; if (s.length >= 10 && v >= 4 && s.includes('feuille')) st = 3; return st; }
@@ -10160,6 +10165,7 @@ el('gxSheetC').addEventListener('click', e => {
   if (d.ilo === 'boutique') return openBoutique();
   if (d.ilo === 'produits') return openProduits();
   if (d.ilo === 'voyage') return openVoyage();
+  if (d.ilo === 'chapitre') return chapSuivant();
   if (d.ilo && d.ilo.startsWith('jeu-')) return lanceJeu(d.ilo.slice(4));
   if (d.ilo === 'visiteur') return visiteurDonne();
   if (d.ilo === 'porter'){ gxClose(); return openPorter(); }
@@ -10183,7 +10189,7 @@ function iloTick(){
   if (!S.started) return; ilomerMigre(); questsTick(); cmdTick();
   try { etabliRepare(); barqueRepare(); } catch(e){} jobTick(); boutCheck(); visiteurTick(); jeuxTick(); tomasMaisonTick(); chatTick(); compNaissance(); carnetPoint(); maBarqueTick(); missionsTick(); debutCompagnon(); gaspardTot(); tomasVisite(); if (palierN() >= 1 && !unlocked('Ĉ')) unlock('Ĉ', true); for (let k = 0; k < Math.min(palierN(), PALIERS.length); k++) for (const id of PALIERS[k].tools) if (!unlocked(id)) unlock(id, true);
   if (S.gxAni) for (const a of S.gxAni.list) if ((a.k === 'chat' || a.k === 'chien') && !a.nom){ a.nom = rpick(a.k === 'chat' ? NOMS_CHAT : NOMS_CHIEN); a.comp = true; }
-  if (ILO.pop.length && !D.querySelectorAll('.gx-ov:not([hidden])').length && !dialogOpen() && Date.now() - (ILO.fermeAt || 0) > 12000){ const x = ILO.pop.shift(); if (typeof x === 'string') gxPop(x); else gxPop(x.html, x.btns); }
+  if (ILO.pop.length && !D.querySelectorAll('.gx-ov:not([hidden])').length && !jeuOuvert() && !dialogOpen() && Date.now() - (ILO.fermeAt || 0) > 12000){ const x = ILO.pop.shift(); if (typeof x === 'string') gxPop(x); else gxPop(x.html, x.btns); }
 }
 
 /* ================== ILOMER 2 : Job, le phare, toquer aux portes, mille phrases, la traversée ================== */
@@ -10218,7 +10224,7 @@ function rencontreJob(){
     B('job', `« Je t’ai ${fe('vue', 'vu', 'vu·e')} arriver avec ta barque, l’autre soir. Ça fait bien longtemps que personne n’est venu vivre sur l’île… Je suis content de ne plus être tout seul ! »`),
     B('job', `« Ta cabane tient bien debout${O.includes('Ĉ') ? '' : '… enfin, elle tiendra'} ! Si tu as besoin d’un conseil, viens me voir. »`)]);
 }
-{ const _pt = palierTick; palierTick = function(){ if (S && S.started && !S.met.includes('job')) return; if (S && palierN() >= 1 && Date.now() - (S.gxPalAt || 0) < 180000) return; if (S && ILO.q && Date.now() - (ILO.q.last || 0) < 150000) return;   /* un habitant vient d'arriver : le chapitre attend un peu */ const k = palierN(); const r = _pt.apply(this, arguments); if (palierN() !== k){ S.gxPalAt = Date.now(); save(); setTimeout(() => sound('jingle'), 400); } return r; }; }
+{ const _pt = palierTick; palierTick = function(){ if (S && S.started && !S.met.includes('job')) return; if (jeuOuvert()) return; if (S && palierN() >= 1 && Date.now() - (S.gxPalAt || 0) < 180000) return; if (S && ILO.q && Date.now() - (ILO.q.last || 0) < 150000) return;   /* un habitant vient d'arriver : le chapitre attend un peu */ const k = palierN(); const r = _pt.apply(this, arguments); if (palierN() !== k){ S.gxPalAt = Date.now(); save(); setTimeout(() => sound('jingle'), 400); } return r; }; }
 { const _h = handAt; handAt = function(i){ if (S && S.started && !S.met.includes('job') && (O[i] === 'L' || caseVisee(i) === O.indexOf('L')) && !fogAt(i % N, (i/N)|0)) return rencontreJob(); return _h(i); }; }
 
 /* ---------- les chantiers : le phare sur place, les autres là où tu veux ---------- */
@@ -10606,7 +10612,7 @@ function enteteHTML(){ const k = palierN(), cur = PALIERS[Math.max(0, k - 1)];
   return `<div class="gx-chead"><h2>📖 ${ileNom().replace(/^./, c => c.toUpperCase())}</h2><div class="gx-sm">☀️ ${bonheur()} · Chapitre ${Math.max(1, k)} : ${cur ? cur.nom : 'L’arrivée'}</div></div>`; }
 function ileHTML(){
   const k = palierN(), nx = PALIERS[k];
-  let h = `<div class="gx-card"><b>${nx ? `Prochain chapitre : ${nx.nom}` : 'Tous les chapitres sont écrits !'}</b>${nx && nx.need ? `<div class="gx-sm">${besoinCourt(nx)}</div>` : ''}</div>`;
+  let h = `<div class="gx-card"><b>${nx ? `Prochain chapitre : ${nx.nom}` : 'Tous les chapitres sont écrits !'}</b>${nx && nx.need ? `<div class="gx-sm">${besoinCourt(nx)}</div>` : ''}${nx ? chapPret(nx) : ''}</div>`;
   h += `<div class="gx-ilob"><button type="button" data-ilo="produits">🧺 Mes produits</button><button type="button" data-ilo="voyage">🚗 Mon voyage</button>${vets().length || portes().toi ? '<button type="button" data-ilo="porter">🪞 Mes vêtements</button>' : ''}</div>`;
   h += jeuxHTML() + visiteurHTML() + placeBouton() + cmdHTML() + chantiersHTML() + feteBouton();
   const vs = villois();
@@ -12515,7 +12521,14 @@ function menuFerme(a){ const inf = ANI_INFO[a.k], dedans = a.enc != null && encl
   for (const [a, [px, py, z]] of avant){ const i = Math.round((a.py - 10)/T)*N + Math.round((a.px - 8)/T); if (!z.has(i)){ a.px = px; a.py = py; const [x, y] = xy(caseLibre(z)); a.tx = x*T + 8; a.ty = y*T + 10; a.pause = 0.5; } }
   return r; }; }
 
-window.gxDebug = {FA, enclosDe, lesEnclos, rangerTroupeau, menuFerme, JEU_PLONGEE, vieuxPortPlace, plonge, barqueRepare, kofiEtabli, etabliRepare, tomasMaisonTick, bulleRue, AG, animalSous, versMonde, SON, aniDraw, openFleur, openRace, startRace, openCanoe, openVerre, openGrenier, mgOuvre, JEU_LANT, openLanternes, JEU_CIEL, JEU_MAREE, JEU_CERF, MG, lanceJeu, openVoyage, visiteurTick, suiveurId, mesAnimaux, demolirRuine, TX, txChoix, boutCheck, passerTemps, kofiEtabli, gxPop, fete, planFete, chezSoi, dehors, dedans, RG, MISSIONS, mis, missionsTick, ouvreCarnet, prendrePhoto, photoPortrait, photoAnimal, photos, enqueteHTML, barqueTomas, compNaissance, menuAnimal, openPerso, openVerre, VR, PC, comp, FX, cadeauCompagnon, toquer, discuter, phraseDe, choixPhare, commencePlace, placeAuto, poseChantier, jobTick, chatTick, maisonIle, ILO, QPERS, grands, ouvreChantier, livrer, openGrand, openBat, openHabitants, openBoutique, openProduits, achete, vendre, prods, vets, porter, offrirA, cmds, livrerCmd, nouvelleCmd, questsTick, iloTick, passerEtape, donnerEtape, arriveePerso, trouveTick, placeGrand, ani, animauxTick, aniAt, caresse, naitre, openLanternes, ln, fete, planFete, feteTick, feteMatin, enFete, openAlbum, planteTick, cueillir, tempete, tempeteTick, reparer, alb, PLANTES, COQS, openRang, rangTick, rg, rst, defisTick, noelTick, dst, stats, openFleur, openGrenier, ruinesTick, fl, gr, finMystere, croixTick, creuser, archMatin, openCanoe, cn, openRace, race, startRace, openBroc, openVillage, PALIERS, palierTick, findClue, towerTap, addBrume, sow, ITEM};
+/* le chapitre suivant : quand tout est prêt, une coche, un minuteur… et un bouton pour ne pas attendre */
+function chapReste(){ const q = (ILO.q && ILO.q.last) || 0; return Math.max(0, 180000 - (Date.now() - (S.gxPalAt || 0)), 150000 - (Date.now() - q)); }
+const mmss = ms => { const s = Math.ceil(ms/1000); return `${Math.floor(s/60)}:${String(s % 60).padStart(2, '0')}`; };
+function chapPret(p){ if (!S.met.includes('job') || palierN() < 1 || !p.ok()) return '';
+  return `<div class="gx-row" style="margin-top:6px"><div style="flex:1;font-weight:700">✓ <span id="gxChapT">⏳ ${mmss(chapReste())}</span></div><button type="button" class="gx-claim" data-ilo="chapitre">Suivant</button></div>`; }
+function chapSuivant(){ const p = PALIERS[palierN()]; if (!p || !p.ok()) return; S.gxPalAt = 0; const q = ILO.q.last; ILO.q.last = 0; try { palierTick(); } finally { if (palierN() === PALIERS.indexOf(p)) ILO.q.last = q; } gxClose(); }
+setInterval(() => { const t = D.getElementById('gxChapT'); if (t && !el('gxSheet').hidden) t.textContent = '⏳ ' + mmss(chapReste()); }, 1000);
+window.gxDebug = {FA, chapSuivant, enclosDe, lesEnclos, rangerTroupeau, menuFerme, JEU_PLONGEE, vieuxPortPlace, plonge, barqueRepare, kofiEtabli, etabliRepare, tomasMaisonTick, bulleRue, AG, animalSous, versMonde, SON, aniDraw, openFleur, openRace, startRace, openCanoe, openVerre, openGrenier, mgOuvre, JEU_LANT, openLanternes, JEU_CIEL, JEU_MAREE, JEU_CERF, MG, lanceJeu, openVoyage, visiteurTick, suiveurId, mesAnimaux, demolirRuine, TX, txChoix, boutCheck, passerTemps, kofiEtabli, gxPop, fete, planFete, chezSoi, dehors, dedans, RG, MISSIONS, mis, missionsTick, ouvreCarnet, prendrePhoto, photoPortrait, photoAnimal, photos, enqueteHTML, barqueTomas, compNaissance, menuAnimal, openPerso, openVerre, VR, PC, comp, FX, cadeauCompagnon, toquer, discuter, phraseDe, choixPhare, commencePlace, placeAuto, poseChantier, jobTick, chatTick, maisonIle, ILO, QPERS, grands, ouvreChantier, livrer, openGrand, openBat, openHabitants, openBoutique, openProduits, achete, vendre, prods, vets, porter, offrirA, cmds, livrerCmd, nouvelleCmd, questsTick, iloTick, passerEtape, donnerEtape, arriveePerso, trouveTick, placeGrand, ani, animauxTick, aniAt, caresse, naitre, openLanternes, ln, fete, planFete, feteTick, feteMatin, enFete, openAlbum, planteTick, cueillir, tempete, tempeteTick, reparer, alb, PLANTES, COQS, openRang, rangTick, rg, rst, defisTick, noelTick, dst, stats, openFleur, openGrenier, ruinesTick, fl, gr, finMystere, croixTick, creuser, archMatin, openCanoe, cn, openRace, race, startRace, openBroc, openVillage, PALIERS, palierTick, findClue, towerTap, addBrume, sow, ITEM};
 })();
 
 /* ---------- le démarrage : la page d'accueil, puis l'île ---------- */
