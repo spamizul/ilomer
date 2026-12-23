@@ -5046,7 +5046,7 @@ function envPick(){
 }
 function envMerci(c, silencieux){
   const {e, at, s} = c;
-  S.bonheur = bonheur() + 1; amiGagne(e.who, 2);
+  S.bonheur = bonheur() + 1; amiGagne(e.who, 1);
   if (!s.id.startsWith('encore:')) S.envDone.push(s.id);
   S.envN[e.who] = (S.envN[e.who] || 0) + 1;
   if (e.fait){ const l = S.faits[e.who] || (S.faits[e.who] = []); if (!l.includes(e.fait)) l.push(e.fait); }
@@ -5370,7 +5370,7 @@ function sansBouee(){ if (S && S.unlocked && S.unlocked.includes('J')){ S.unlock
 
 /* ---------- l'amitié avec les villageois, et ce qu'ils te racontent ---------- */
 // les paliers : connaissance (0), copain (6), ami (15), proche (30)
-const AMI_SEUILS = [0, 6, 15, 30];
+const AMI_SEUILS = [0, 10, 28, 55];
 const AMI_FEM = new Set(['lina', 'margaux', 'germaine', 'ondine', 'paloma', 'annick']);
 const amiLabel = (w, n) => AMI_FEM.has(w) ? ['Connaissance', 'Copine', 'Amie', 'Proche'][n] : ['Connaissance', 'Copain', 'Ami', 'Proche'][n];
 const amiPts = w => (S.ami || {})[w] || 0;
@@ -5625,7 +5625,7 @@ function cafeMot(w){ if (cafeDe(w) == null || Math.random() < 0.35) return null;
 function cafeTournee(){
   const h = habitues(); if (!h.length) return hint('☕ Personne en terrasse pour l’instant. Reviens le matin, ou en fin d’après-midi.');
   if (S.tourneeJour === S.jour) return hint('☕ Tu as déjà offert une tournée aujourd’hui.');
-  S.tourneeJour = S.jour; for (const w of h){ amiGagne(w, 1); const v = walkers.find(x => x.who === w); if (v) floatTxt(idx(v.cx, v.cy), '☕'); }
+  S.tourneeJour = S.jour; for (const w of h){ { const pj = S.amiParle || (S.amiParle = {}); if (pj[w] !== S.jour){ pj[w] = S.jour; amiGagne(w, 1); } } const v = walkers.find(x => x.who === w); if (v) floatTxt(idx(v.cx, v.cy), '☕'); }
   sound('merci'); save();
   const qui = h.map(w => PEOPLE[w].name), noms = qui.length === 1 ? qui[0] : qui.slice(0, -1).join(', ') + ' et ' + qui[qui.length - 1];
   sayList([B('carnet', `Tu offres une tournée. ${noms} ${qui.length > 1 ? 'lèvent leur tasse' : 'lève sa tasse'} !`), B(h[0], '« À notre île ! »')]);
@@ -7277,7 +7277,7 @@ function openReglages(){
   pg.append(g1);
   // toi
   pg.append(el('div', 'gm-lab', 'Jouer d’une seule main'));
-  const g5 = el('div', 'gm-grp'); g5.append(handPick(), el('p', 'gm-note', 'Les boutons + et − et le portrait passent du côté de ton pouce.')); pg.append(g5);
+  const g5 = el('div', 'gm-grp'); g5.append(handPick(), el('p', 'gm-note', '')); pg.append(g5);
   // le son
   pg.append(el('div', 'gm-lab', 'Son'));
   const g7 = el('div', 'gm-grp');
@@ -7287,12 +7287,12 @@ function openReglages(){
     l.style.display = 'block'; l.style.marginTop = '6px'; g7.append(l, r); }
   const sil = el('button', 'gm-btn', (ui.sonSilence ?? true) ? '🔔 Son même en mode silencieux : oui' : '🔕 Son même en mode silencieux : non'); sil.type = 'button';
   sil.onclick = () => { ui.sonSilence = !(ui.sonSilence ?? true); saveUi(); sil.textContent = ui.sonSilence ? '🔔 Son même en mode silencieux : oui' : '🔕 Son même en mode silencieux : non'; try { sonSession(); sound('ramasse'); } catch(e){} };
-  sil.style.marginTop = '10px'; g7.append(sil, el('p', 'gm-note', 'Oui : le jeu joue même si ton iPhone est en silencieux (et met en pause ta musique). Non : il se mélange à ta musique, mais se tait en silencieux.')); pg.append(g7);
+  sil.style.marginTop = '10px'; g7.append(sil, el('p', 'gm-note', 'Oui coupe ta musique, non se tait en silencieux.')); pg.append(g7);
   // économie de batterie
   pg.append(el('div', 'gm-lab', 'Économie de batterie'));
   const g6 = el('div', 'gm-grp'), eco = el('button', 'gm-btn', ui.eco ? '🔋 Activée' : '🔋 Désactivée'); eco.type = 'button';
   eco.onclick = () => { ui.eco = !ui.eco; saveUi(); eco.textContent = ui.eco ? '🔋 Activée' : '🔋 Désactivée'; resize(); toast(ui.eco ? '🔋 Économie de batterie activée' : '🔋 Économie de batterie désactivée', 2000); };
-  g6.append(eco, el('p', 'gm-note', 'Moins d’images par seconde et une image un peu moins fine : le téléphone chauffe moins et tient plus longtemps. Idéal en voiture.')); pg.append(g6);
+  g6.append(eco, el('p', 'gm-note', 'Le téléphone chauffe moins et tient plus longtemps.')); pg.append(g6);
   // sauvegarde de secours
   pg.append(el('div', 'gm-lab', 'Sauvegarde de secours'));
   const g2 = el('div', 'gm-grp');
@@ -7308,7 +7308,7 @@ function openReglages(){
   const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json,text/plain'; inp.hidden = true;
   inp.onchange = () => { const f = inp.files[0]; if (!f) return; f.text().then(t => { try { const d = JSON.parse(t); if (!d || d.v !== 1 || !d.S) throw 0; if (!confirm('Remplacer ta partie actuelle par cette copie ?')) return; const ph = d.photos, u = d.ui; delete d.photos; delete d.ui; S = null; localStorage.setItem(SAVE_KEY, JSON.stringify(d)); if (ph) localStorage.setItem('ilomer-photos', JSON.stringify(ph)); if (u) localStorage.setItem(UI_KEY, JSON.stringify(u)); location.reload(); } catch(e){ toast('Ce fichier n’est pas une copie d’ilomer', 3000); } }); };
   im.onclick = () => inp.click();
-  g2.append(ex, im, inp, el('p', 'gm-note', 'La copie contient toute ta partie, tes photos comprises. Range-la dans Fichiers : tu pourras tout récupérer, même sur un autre appareil. Pense à en faire une avant de partir !'));
+  g2.append(ex, im, inp, el('p', 'gm-note', 'Toute ta partie, photos comprises. À ranger dans Fichiers.'));
   pg.append(g2);
   // zone sensible
   pg.append(el('div', 'gm-lab danger', 'Zone sensible'));
@@ -8056,6 +8056,7 @@ drawObject = function(o, ox, oy, x, y, withLights){
 
 /* ---------- l'interface : un panneau, une fenêtre ---------- */
 let gxPopCur = null;
+try { new MutationObserver(() => { if (el('gxPop').hidden && typeof ILO !== 'undefined') ILO.fermeAt = Date.now(); }).observe(el('gxPop'), {attributes:true, attributeFilter:['hidden']}); } catch(e){}
 function gxPop(html, btns){
   const p = el('gxPop');
   // une fenêtre est déjà ouverte : elle reviendra juste après celle-ci (rien ne se perd)
@@ -8107,7 +8108,7 @@ function towerTap(){
   if (m.open && !m.carte){ m.carte = true; save(); croixTick();
     return gxPop(`<img class="gx-pp" src="${carteURL()}"><p>En haut de l’escalier, une pièce vide. Le support d’une grosse lentille… mais pas de lentille. Sur la table, une carte de l’archipel, avec trois croix rouges.</p><p class="gx-sm">Les croix t’attendent dans le sable des îles. Rangée dans ton carnet 📖</p>`); }
   if (m.carte && !m.lit){ const n = (m.frags || []).length; if (n >= 3) return finMystere();
-    return gxPop(`<img class="gx-pp" src="${lentilleURL()}"><p>Le support de la lentille est vide. Fragments : ${n}/3.</p><p class="gx-sm">Cherche les croix de la carte dans le sable des îles. Certaines îles n’apparaîtront qu’avec les chapitres.</p>`); }
+    return gxPop(`<img class="gx-pp" src="${lentilleURL()}"><p>Le support de la lentille est vide. Fragments : ${n}/3.</p><p class="gx-sm">Cherche les croix dans le sable des îles.</p>`); }
   if (m.lit) return gxPop(`<img class="gx-pp" src="${lentilleURL()}"><p>La lumière de la tour veille sur l’archipel.</p>`);
   gxPop(`<img class="gx-pp" src="${doorURL()}"><p>${m.open ? 'La porte est entrouverte… à suivre.' : stones.length ? (stones.length > 1 ? 'Tu poses les pierres gravées dans les creux.' : 'Tu poses la pierre gravée dans son creux.') : m.placed.length ? 'Il manque encore des signes.' : 'Une vieille porte. Quatre creux dans la pierre.'}</p>`);
 }
@@ -8212,9 +8213,13 @@ function addBrume(full){
   save(); forceDraw = true;
 }
 
+/* ce qu'il manque pour le prochain chapitre, en tout petit : « 🏠 3/5 · ☀️ 14/16 · ⚓ » */
+function besoinCourt(p){ if (!p || !p.need) return ''; const t = [], m = p.need.match(/(\d+) maison/), s = p.need.match(/☀️ ?(\d+)/);
+  if (m) t.push(`🏠 ${Math.min(maisonsIle(), +m[1])}/${m[1]}`); if (s) t.push(`☀️ ${Math.min(bonheur(), +s[1])}/${s[1]}`); if (/quai/.test(p.need)) t.push(G.includes('q') ? '⚓ ✓' : '⚓ un quai');
+  return t.join(' · ') || p.need; }
 /* ---------- les paliers : le village grandit, l'archipel s'ouvre ---------- */
 const PALIERS = [
-  {nom:'Le campement', ok:() => S.done.includes('arrivee'), tools:['Ĉ', 'c', 'g', 's', 'b', 'V', 'W'],
+  {nom:'Le campement', ok:() => S.done.includes('arrivee'), tools:['Ĉ', 'c', 'g', 's', 'b', 'V', 'W', 'ŧ'],
    who:'job', txt:'Bienvenue sur {ile} ! Moi, c’est Job : je garde le phare, là-haut. Coupe du bois, casse des rochers avec la pioche, plante ton potager… Et qui sait, quelqu’un finira peut-être par te rejoindre.', fn:() => { S.gxT0 = Date.now(); sow('page'); }},
   {nom:'Une barque approche', ok:() => O.includes('Ĉ') && (cnt('V') >= 1 || Date.now() - (S.gxCabAt || Date.now()) > 120000), tools:['h'], who:'kofi',
    txt:'Pas mal, ta cabane ! Moi c’est Kofi, je suis charpentier. Viens, je vais t’apprendre à faire une vraie maison. Construis-en une, et je m’installe dedans !', fn:() => { S.villAt = Date.now() + 6*60000; if (!(S.vill && S.vill.kofi)) try { arriveePerso('kofi'); } catch(e){ console.warn(e); } }},
@@ -8260,7 +8265,7 @@ function palierTick(){
   if (p.isle){ addIsle(p.isle); revealIsle(p.isle, false); }
   try { if (p.fn) p.fn(); } catch(e){ console.warn(e); }
   save(); renderBar(); renderRes(true); forceDraw = true;
-  if (k === 0){ S.gxPalV = 2; setTimeout(() => (el('gxRace').hidden && el('gxBroc').hidden && el('gxCan').hidden && el('gxFlr').hidden && el('gxGr').hidden && el('gxHo').hidden && el('gxLn').hidden && el('gxVr').hidden && el('gxPc').hidden && el('gxSf').hidden && el('gxRg').hidden) && gxPop(`<img class="gx-pp" src="${portrait('job')}"><p class="gx-sm">Chapitre 1</p><h2>${p.nom}</h2><p class="gx-sm">Job</p><p>« ${p.txt.replace('{ile}', ileNom())} »</p><p class="gx-sm">Le carnet 📖, en haut à droite, raconte ton île : les chapitres, tes habitants, les défis, l’album, l’enquête… Et 📷 prend des photos !</p>`), 9000); return; }
+  if (k === 0){ S.gxPalV = 2; setTimeout(() => (el('gxRace').hidden && el('gxBroc').hidden && el('gxCan').hidden && el('gxFlr').hidden && el('gxGr').hidden && el('gxHo').hidden && el('gxLn').hidden && el('gxVr').hidden && el('gxPc').hidden && el('gxSf').hidden && el('gxRg').hidden) && gxPop(`<img class="gx-pp" src="${portrait('job')}"><p class="gx-sm">Chapitre 1</p><h2>${p.nom}</h2><p class="gx-sm">Job</p><p>« ${p.txt.replace('{ile}', ileNom())} »</p><p class="gx-sm">📖 Ton carnet raconte ton île.</p>`), 9000); return; }
   const icons = p.tools.map(id => { const t = toolOf(id); if (!t) return ''; const c = D.createElement('canvas'); c.width = 16; c.height = 20; try { drawIconTo(t, c); } catch(e){} return `<div><img src="${c.toDataURL()}"><span>${t.name}</span></div>`; }).join('');
   const qui = p.who && PEOPLE[p.who]; gxPop(`${qui ? `<img class="gx-pp" src="${portrait(p.who)}">` : ''}<p class="gx-sm">Chapitre ${k + 1}</p><h2>${p.nom}</h2>${qui ? `<p class="gx-sm">${qui.name}</p><p>« ${p.txt.replace('{ile}', ileNom()).replace('{fiere}', fe('fière', 'fier', 'fier·e'))} »</p>` : `<p>${p.txt}</p>`}<div class="gx-unl">${icons}</div>`);
 }
@@ -8290,14 +8295,14 @@ function prodTick(){
 function openVillage(){
   const k = palierN(), cur = PALIERS[Math.max(0, k - 1)], nx = PALIERS[k];
   let h = `<h2>${tierName()} · ☀️ ${bonheur()}</h2>`;
-  h += `<div class="gx-card"><b>Palier : ${cur ? cur.nom : '—'}</b>${nx ? `<div class="gx-sm">Prochain : <b>${nx.nom}</b> — ${nx.need || ''} (maisons : ${maisonsIle()} · ☀️ ${bonheur()})</div>` : '<div class="gx-sm">Tous les paliers sont atteints !</div>'}</div>`;
+  h += `<div class="gx-card"><b>Palier : ${cur ? cur.nom : '—'}</b>${nx ? `<div class="gx-sm">Prochain : <b>${nx.nom}</b> · ${besoinCourt(nx)}</div>` : '<div class="gx-sm">Tous les paliers sont atteints !</div>'}</div>`;
   h += `<button type="button" class="gx-albbtn" data-album="1">📖 L’album · ${(S.gxAlb ? S.gxAlb.pl.length + S.gxAlb.coq.length + S.gxAlb.got.length : 0)}/${PLANTES.length + COQS.length + GASPARD_RARE.length}</button>`;
   h += iloBoutons() + placeBouton() + cmdHTML() + chantiersHTML();
   h += feteBouton();
   h += defisHTML();
   const vs = villois();
   h += `<h3>Les métiers</h3>`;
-  if (!vs.length) h += `<p class="gx-sm">Quand des gens habiteront tes maisons, tu pourras leur confier un métier. Ils récolteront tout seuls, toutes les 1 min 30.</p>`;
+  if (!vs.length) h += `<p class="gx-sm">Tes futurs habitants pourront récolter pour toi.</p>`;
   for (const id of vs){ const v = S.vill[id], j = metiers()[id];
     h += `<div class="gx-row"><div><b>${v.name}</b> <span class="gx-sm">${v.role}</span>${j ? `<div class="gx-sm">${JOBS[j][0]} ${JOBS[j][1]} · +${jobYield(j)} ${RES[j][0]}${jobYield(j) ? '' : ' (il manque quelque chose)'}</div>` : '<div class="gx-sm">😌 Se promène, pour l’instant</div>'}</div><div class="gx-jobs">` +
       Object.entries(JOBS).map(([r, [ic, nm]]) => `<button type="button" class="${j === r ? 'on' : ''}" data-v="${id}" data-j="${r}" aria-label="${nm}">${ic}</button>`).join('') + `</div></div>`; }
@@ -8410,7 +8415,7 @@ function remplirMaisons(){
   const land = mainLandSet(); let at = -1;
   for (let i = 0; i < N*N; i++) if (O[i] === 'h' && !S.homes[i] && land[i]){ at = i; break; }
   if (at < 0) return;
-  S.homes[at] = w; S.bonheur = bonheur() + 1;
+  S.homes[at] = w;   /* s'installer ne donne plus de soleil : les ☀️ viennent de ce que tu fais pour les gens */
   const t = S.tents[w]; if (t != null && O[t] === 'ï'){ O[t] = null; delete S.tents[w]; }
   heartsAt(at); try { syncWalkers(); } catch(e){} save(); forceDraw = true; renderRes(true);
   toast(`🏠 ${S.vill[w].name} s’installe dans une maison vide ! ☀️ +1`, 3000);
@@ -8468,7 +8473,7 @@ function raceMenu(){
   let h = `<h2>⛵ Le club de voile</h2><p class="gx-sm">Fais le tour des bouées dans l’ordre, puis repasse la ligne de départ. Touche l’écran pour diriger ton voilier : il va vers ton doigt. Remonter face au vent, ça n’avance pas — tire des bords !</p>` + (bestCanoe() ? `<p class="gx-sm">🛶 Tu cours avec ton plus beau canoë (${bestCanoe().q} %).</p>` : '');
   COURSES.forEach((c, k) => { const ok = raceUnlocked(k), m = rS().medals[c.id], b = rS().best[c.id];
     h += `<button type="button" class="gx-rc${ok ? '' : ' off'}" data-k="${k}"><b>${c.nom}</b><span>${m != null ? MEDAL[m] : ok ? '' : '🔒'}${b ? ` · ${fmtT(b)}` : ''}</span></button>`; });
-  if (!names.length) h += `<p class="gx-sm">Tes adversaires : des marins de passage. Avec des habitants, ce sont eux qui viendront courir !</p>`;
+
   el('gxRMsg').innerHTML = h;
 }
 el('gxRMsg').addEventListener('click', e => {
@@ -9969,8 +9974,9 @@ const QPERS = {
     prix:() => { S.bonheur = bonheur() + 1; return '☀️ +1 · d’autres grands bâtiments arriveront'; }},
   yuna:{P:8, trait:'Peut retenir sa respiration très, très longtemps.', pourquoi:'Les fonds sont magnifiques autour de tes îles. Je viens plonger !', trouve:['#f4efe6', '#cfe0ea'],
     steps:[{txt:'Retrouver les 3 perles de Yuna sur la plage', dit:'J’ai perdu mon collier de perles en plongeant… La mer a dû les rejeter sur la plage.', find:{n:3, ou:'plage', nom:'perle'}},
-      {txt:'Donner 5 🐚 pour refaire le collier', dit:'Avec quelques coquillages, je pourrai refaire un collier encore plus beau !', give:{k:5}}],
-    prix:() => { unlock('Ā', true); const A = alb(), r = COQS.filter(q => !A.coq.includes(q.id)); let t = 'tu peux construire le ponton de plongée'; if (r.length){ const q = rpick(r); A.coq.push(q.id); t += ` · un coquillage rare pour ton album : ${q.nom}`; albumPrime(); } return t; }},
+      {txt:'Plonger avec Yuna au vieux port (touche l’épave ✋)', dit:'Mes perles venaient de là-bas : il y a un vieux port englouti, et une épave ! Viens plonger avec moi, touche l’épave ✋.', debut:() => vieuxPortPlace(), ok:() => plonge().n >= 1, auto:true},
+      {txt:'Remonter les vieux quais (2 🪨 par pierre, touche-les ✋)', dit:'Les vieux quais sont juste sous la surface ! Avec quelques pierres pour les caler, on pourrait les remonter.', ok:() => !S.ruines || S.ruines.lever.every(i => O[i] !== 'Ǫ'), auto:true}],
+    prix:() => { unlock('Ā', true); const A = alb(), r = COQS.filter(q => !A.coq.includes(q.id)); let t = 'tu peux construire le ponton de plongée · 🤿 la plongée devient un jeu du jour'; if (r.length){ const q = rpick(r); A.coq.push(q.id); t += ` · un coquillage rare pour ton album : ${q.nom}`; albumPrime(); } return t; }},
   annick:{P:9, trait:'Connaît chaque poule par son prénom.', pourquoi:'Des champs, des poules… Je me suis dit que je serais bien, ici.',
     steps:[{txt:'Donner 5 🌾 pour nourrir les poules', dit:'Mes poules ont faim après le voyage ! Tu aurais un peu de blé ?', give:{w:5}},
       {txt:'Construire un poulailler', dit:'Il faudrait un vrai poulailler pour elles. Tu peux en construire un ?', ok:() => cnt('Ă') >= 1},
@@ -10048,7 +10054,8 @@ function questsTick(){
   const Q = ILO.q, P = palierN();
   // une arrivée à la fois, avec un peu d'air entre deux
   const enCours = Object.values(Q.p).some(s_ => !s_.fini);
-  if (enCours ? Date.now() - (Q.last || 0) > 480000 : (Date.now() - (Q.finAt || 0) > 300000 && Date.now() - (Q.last || 0) > 300000)){
+  if (Date.now() - (S.gxPalAt || 0) < 150000) return;   // un chapitre vient d'arriver : le prochain habitant attend un peu
+  if (enCours ? Date.now() - (Q.last || 0) > 1200000 : (Date.now() - (Q.finAt || 0) > 300000 && Date.now() - (Q.last || 0) > 300000)){
     for (const [who, d] of Object.entries(QPERS)) if (P >= d.P && !Q.p[who] && !(S.vill && S.vill[who])){ if (arriveePerso(who)){ Q.last = Date.now(); break; } }
   }
   for (const [who, st] of Object.entries(Q.p)){ if (st.fini) continue; const s = QPERS[who].steps[st.step]; if (!s){ st.fini = true; continue; }
@@ -10065,7 +10072,7 @@ function donnerEtape(who){ const st = ILO.q.p[who], s = QPERS[who].steps[st.step
 function openHabitants(){
   let h = `<button type="button" class="gx-back" data-ilo="village">← Village</button><h2>📜 Les habitants</h2>`;
   const connus = Object.keys(ILO.q.p);
-  if (!connus.length) h += `<p class="gx-sm">Personne pour l’instant… Quelqu’un arrivera bientôt, au fil des chapitres.</p>`;
+  if (!connus.length) h += `<p class="gx-sm">Personne pour l’instant…</p>`;
   for (const who of connus){ const st = ILO.q.p[who], Q = QPERS[who], p = PEOPLE[who], s = Q.steps[st.step];
     h += `<div class="gx-hab"><img src="${portrait(who)}"><div style="flex:1"><b>${p.name}</b> <span class="gx-sm">${p.role}</span> <span class="gx-cs">${'💛'.repeat(Math.min(5, st.coeurs || 0))}</span>`;
     if (st.fini) h += `<div class="gx-sm">✓ Quête terminée</div>`;
@@ -10114,7 +10121,7 @@ function openProduits(){
     for (const k of ks) if (avoir(k) > 0) h += `<div class="gx-row"><div style="flex:1">${PROD[k][0]} ${PROD[k][1]} : ${prixVente(k)} 🐚</div><button type="button" class="gx-claim" data-vend="${k}">Vendre 1</button></div>`;
     if (!ks.some(k => avoir(k) > 0)) h += `<p class="gx-sm">Rien à vendre pour l’instant.</p>`; }
   else h += `<p class="gx-sm">Pour vendre tes produits, construis un marché ou la halle.</p>`;
-  h += `<p class="gx-sm">Tes produits servent aussi aux recettes, aux commandes et aux quêtes des habitants.</p>`;
+
   gxSheet(h);
 }
 function vendre(k){ if (avoir(k) < 1 || !peutVendre()) return; prendre(k, 1); const p = prixVente(k); S.res.k = (S.res.k || 0) + p; save(); renderRes(true); toast(`+${p} 🐚`, 900); openProduits(); }
@@ -10126,7 +10133,7 @@ const bout = () => S.gxBout2 || (S.gxBout2 = {});
 function openBoutique(onglet){
   onglet = onglet || 'deco';
   let h = `<button type="button" class="gx-back" data-ilo="village">← Village</button><h2>🏪 La boutique du village</h2><p class="gx-sm">Tu as ${S.res.k || 0} 🐚.</p><div class="gx-tabs"><button type="button" class="gx-tab${onglet === 'deco' ? ' on' : ''}" data-bt="deco">🪴 Décorations</button><button type="button" class="gx-tab${onglet === 'ani' ? ' on' : ''}" data-bt="ani">🐾 Animaux</button></div>`;
-  if (onglet === 'deco'){ h += `<p class="gx-sm">Une fois achetée, une décoration se construit autant que tu veux (avec ses matériaux habituels).</p><div class="gx-alb">`;
+  if (onglet === 'deco'){ h += `<p class="gx-sm">Achetée une fois, à construire autant que tu veux.</p><div class="gx-alb">`;
     for (const [id, prix] of BOUT_DECO){ const t = toolOf(id); if (!t) continue; const c = D.createElement('canvas'); c.width = 16; c.height = 20; try { drawIconTo(t, c); } catch(e){}
       const a = unlocked(id); h += `<div${a ? '' : ''}><img src="${c.toDataURL()}"><b>${t.name}</b>${a ? '<small>✓ À toi</small>' : `<button type="button" class="gx-claim" data-bdeco="${id}"${(S.res.k || 0) < prix ? ' disabled' : ''}>${prix} 🐚</button>`}</div>`; }
     h += `</div>`; }
@@ -10174,9 +10181,9 @@ const chantiersHTML = () => { const e = Object.entries(grands()).filter(([, g]) 
   return _h(i); }; }
 function iloTick(){
   if (!S.started) return; ilomerMigre(); questsTick(); cmdTick();
-  jobTick(); boutCheck(); visiteurTick(); jeuxTick(); tomasMaisonTick(); chatTick(); compNaissance(); carnetPoint(); maBarqueTick(); missionsTick(); debutCompagnon(); gaspardTot(); tomasVisite(); if (palierN() >= 1 && !unlocked('Ĉ')) unlock('Ĉ', true); for (let k = 0; k < Math.min(palierN(), PALIERS.length); k++) for (const id of PALIERS[k].tools) if (!unlocked(id)) unlock(id, true);
+  try { etabliRepare(); barqueRepare(); } catch(e){} jobTick(); boutCheck(); visiteurTick(); jeuxTick(); tomasMaisonTick(); chatTick(); compNaissance(); carnetPoint(); maBarqueTick(); missionsTick(); debutCompagnon(); gaspardTot(); tomasVisite(); if (palierN() >= 1 && !unlocked('Ĉ')) unlock('Ĉ', true); for (let k = 0; k < Math.min(palierN(), PALIERS.length); k++) for (const id of PALIERS[k].tools) if (!unlocked(id)) unlock(id, true);
   if (S.gxAni) for (const a of S.gxAni.list) if ((a.k === 'chat' || a.k === 'chien') && !a.nom){ a.nom = rpick(a.k === 'chat' ? NOMS_CHAT : NOMS_CHIEN); a.comp = true; }
-  if (ILO.pop.length && !D.querySelectorAll('.gx-ov:not([hidden])').length && !dialogOpen()){ const x = ILO.pop.shift(); if (typeof x === 'string') gxPop(x); else gxPop(x.html, x.btns); }
+  if (ILO.pop.length && !D.querySelectorAll('.gx-ov:not([hidden])').length && !dialogOpen() && Date.now() - (ILO.fermeAt || 0) > 12000){ const x = ILO.pop.shift(); if (typeof x === 'string') gxPop(x); else gxPop(x.html, x.btns); }
 }
 
 /* ================== ILOMER 2 : Job, le phare, toquer aux portes, mille phrases, la traversée ================== */
@@ -10211,7 +10218,7 @@ function rencontreJob(){
     B('job', `« Je t’ai ${fe('vue', 'vu', 'vu·e')} arriver avec ta barque, l’autre soir. Ça fait bien longtemps que personne n’est venu vivre sur l’île… Je suis content de ne plus être tout seul ! »`),
     B('job', `« Ta cabane tient bien debout${O.includes('Ĉ') ? '' : '… enfin, elle tiendra'} ! Si tu as besoin d’un conseil, viens me voir. »`)]);
 }
-{ const _pt = palierTick; palierTick = function(){ if (S && S.started && !S.met.includes('job')) return; if (S && palierN() >= 1 && Date.now() - (S.gxPalAt || 0) < 180000) return; const k = palierN(); const r = _pt.apply(this, arguments); if (palierN() !== k){ S.gxPalAt = Date.now(); save(); setTimeout(() => sound('jingle'), 400); } return r; }; }
+{ const _pt = palierTick; palierTick = function(){ if (S && S.started && !S.met.includes('job')) return; if (S && palierN() >= 1 && Date.now() - (S.gxPalAt || 0) < 180000) return; if (S && ILO.q && Date.now() - (ILO.q.last || 0) < 150000) return;   /* un habitant vient d'arriver : le chapitre attend un peu */ const k = palierN(); const r = _pt.apply(this, arguments); if (palierN() !== k){ S.gxPalAt = Date.now(); save(); setTimeout(() => sound('jingle'), 400); } return r; }; }
 { const _h = handAt; handAt = function(i){ if (S && S.started && !S.met.includes('job') && (O[i] === 'L' || caseVisee(i) === O.indexOf('L')) && !fogAt(i % N, (i/N)|0)) return rencontreJob(); return _h(i); }; }
 
 /* ---------- les chantiers : le phare sur place, les autres là où tu veux ---------- */
@@ -10489,10 +10496,16 @@ const fe = (f, m, n) => S.accord === 'm' ? m : S.accord === 'n' ? n : f;
 function barqueTomas(reparee){
   const h = homeOf('tomas'); if (h == null) return;
   const old = O.findIndex(o => o === 'Ɂ'); const at = old >= 0 && reparee ? old : null;
-  if (reparee){ if (at != null){ O[at] = 'ʲ'; heartsAt(at); forceDraw = true; save(); } return; }
+  if (reparee){ if (at != null){ O[at] = null; const k = barqueALeau(at); O[k] = 'ʲ'; heartsAt(k); forceDraw = true; save(); } return; }
   if (old >= 0) return;
   for (const d of [1, -1, N, -N, N + 1, N - 1]){ const j = h + d; if (j >= 0 && j < N*N && !O[j] && G[j] !== 'w'){ O[j] = 'Ɂ'; forceDraw = true; save(); return; } }
 }
+/* une barque réparée va à l'eau : la case d'eau libre la plus proche, au bord du rivage */
+function barqueALeau(from){ const [x0, y0] = xy(from); let best = -1, bd = 1e9;
+  for (let dy = -5; dy <= 5; dy++) for (let dx = -5; dx <= 5; dx++){ const x = x0 + dx, y = y0 + dy; if (x < 1 || y < 1 || x >= N - 1 || y >= N - 1) continue; const j = y*N + x;
+    if (G[j] !== 'w' || O[j] || fogAt(x, y) || !near4(j, k => G[k] !== 'w')) continue; const d = dx*dx + dy*dy; if (d < bd){ bd = d; best = j; } }
+  return best >= 0 ? best : from; }
+function barqueRepare(){ if (S.gxBarqueFix) return; S.gxBarqueFix = true; for (let i = 0; i < N*N; i++) if (O[i] === 'ʲ' && G[i] !== 'w'){ const k = barqueALeau(i); if (k !== i){ O[i] = null; O[k] = 'ʲ'; forceDraw = true; } } save(); }
 PROTEGE['Ɂ'] = '⛵ La barque de Tomas, toute abîmée. Va toquer chez lui !';
 
 /* ---------- les « ! » au-dessus de ceux qui ont une demande ---------- */
@@ -10503,7 +10516,7 @@ function marque(x, y, k){ const b = Math.round(Math.sin(now/260)*1.5); const c =
   else { R(x, y - 8 + b, 1, 4, c); R(x, y - 3 + b, 1, 1, c); } }
 { const _w = drawWalker; drawWalker = function(w){ _w(w); const k = demande(w.who); if (k && !(w.who === 'job' && (tday < 0.27 || tday > 0.85))) marque(Math.round(w.px), Math.round(w.py) - 10, k); }; }
 { const _d = drawObject; drawObject = function(o, ox, oy, x, y, wl){ const r = _d.apply(this, arguments);
-  const w = S && S.homes && S.homes[y*N + x]; if (w && w !== 'toi' && (o === 'h' || o === 'ˮ' || o === 'Ƌ' || o === 'ǯ' || o === 'ï')){ const k = demande(w); if (k) marque(ox + 8, oy - 8, k); }
+  const w = S && S.homes && S.homes[y*N + x]; if (w && w !== 'toi' && (o === 'h' || o === 'ˮ' || o === 'Ƌ' || o === 'ǯ' || o === 'ï') && !walkers.some(v => v.who === w && !(typeof chezSoi === 'function' && chezSoi(w)))){ const k = demande(w); if (k) marque(ox + 8, oy - 8, k); }   // un seul « ! » : sur la personne si elle est dehors, sur sa maison sinon
   if (o === 'ï' && S && S.tents){ const who = Object.keys(S.tents).find(k_ => S.tents[k_] === y*N + x); const k = who && demande(who); if (k) marque(ox + 8, oy - 4, k); }
   return r; }; }
 
@@ -10593,19 +10606,19 @@ function enteteHTML(){ const k = palierN(), cur = PALIERS[Math.max(0, k - 1)];
   return `<div class="gx-chead"><h2>📖 ${ileNom().replace(/^./, c => c.toUpperCase())}</h2><div class="gx-sm">☀️ ${bonheur()} · Chapitre ${Math.max(1, k)} : ${cur ? cur.nom : 'L’arrivée'}</div></div>`; }
 function ileHTML(){
   const k = palierN(), nx = PALIERS[k];
-  let h = `<div class="gx-card"><b>${nx ? `Prochain chapitre : ${nx.nom}` : 'Tous les chapitres sont écrits !'}</b>${nx && nx.need ? `<div class="gx-sm">Il faut : ${nx.need} (maisons : ${maisonsIle()} · ☀️ ${bonheur()})</div>` : ''}</div>`;
+  let h = `<div class="gx-card"><b>${nx ? `Prochain chapitre : ${nx.nom}` : 'Tous les chapitres sont écrits !'}</b>${nx && nx.need ? `<div class="gx-sm">${besoinCourt(nx)}</div>` : ''}</div>`;
   h += `<div class="gx-ilob"><button type="button" data-ilo="produits">🧺 Mes produits</button><button type="button" data-ilo="voyage">🚗 Mon voyage</button>${vets().length || portes().toi ? '<button type="button" data-ilo="porter">🪞 Mes vêtements</button>' : ''}</div>`;
   h += jeuxHTML() + visiteurHTML() + placeBouton() + cmdHTML() + chantiersHTML() + feteBouton();
   const vs = villois();
   h += `<h3>Les journées de chacun</h3>`;
-  if (!vs.length) h += `<p class="gx-sm">Quand des gens habiteront tes maisons, tu pourras leur proposer une occupation : ils récolteront tout seuls, toutes les 1 min 30.</p>`;
+  if (!vs.length) h += `<p class="gx-sm">Tes futurs habitants pourront récolter pour toi.</p>`;
   for (const id of vs){ const v = S.vill[id], j = metiers()[id];
     h += `<div class="gx-row"><div><b>${v.name}</b>${j ? `<div class="gx-sm">${JOBS[j][0]} ${JOBS[j][1]} · +${jobYield(j)} ${RES[j][0]}${jobYield(j) ? '' : ' (il manque quelque chose)'}</div>` : '<div class="gx-sm">😌 Se promène, pour l’instant</div>'}</div><div class="gx-jobs">` +
       Object.entries(JOBS).map(([r, [ic, nm]]) => `<button type="button" class="${j === r ? 'on' : ''}" data-v="${id}" data-j="${r}" aria-label="${nm}">${ic}</button>`).join('') + `</div></div>`; }
   return h;
 }
 function photosHTML(){ const L = photos(), sf = '';
-  if (!L.length) return sf + `<p class="gx-sm">Pas encore de photo. Touche 📷, en haut, pour photographier l’île ou faire un selfie. Et quand tu toques chez quelqu’un, tu peux lui demander une photo !</p>`;
+  if (!L.length) return sf + `<p class="gx-sm">Pas encore de photo : touche 📷 en haut.</p>`;
   return sf + `<p class="gx-sm">${L.length} photo${L.length > 1 ? 's' : ''} · touche une photo pour la voir en grand.</p><div class="gx-phs">${L.map((p, k) => `<img src="${p.d}" data-ph="${k}">`).join('')}</div>`; }
 function ouvreCarnet(t){
   t = t || carnetTab; carnetTab = t;
@@ -10755,7 +10768,7 @@ function openPerso(){
   const c = comp(), a = S.gxAni && S.gxAni.list.find(x => x.comp);
   if (a){ const box = boiteCompagnon(); box.querySelector('.gx-chips').parentNode.remove(); el('gxPersoB').append(box);
     box.addEventListener('click', () => setTimeout(() => { Object.assign(a, {c1:c.c1, c2:c.c2, pel:c.pel, nom:c.nom}); save(); }, 0)); box.querySelector('input').addEventListener('input', () => { a.nom = c.nom; save(); }); }
-  else el('gxPersoB').innerHTML = '<p class="gx-sm">Pas de compagnon pour l’instant… Un jour, peut-être, quelqu’un croisera ton chemin.</p>';
+  else el('gxPersoB').innerHTML = '<p class="gx-sm">Pas encore de compagnon…</p>';
 }
 
 /* ---------- le fanion sur ta cabane ---------- */
@@ -11089,7 +11102,7 @@ window.gxGardeRobe = function(){
   el('gxGR1').append(lp, boitePerso(['tete', 'tenue']), chipsAccord());
   const v = vets(), p = portes().toi || {};
   let h = '<h3>Tes tricots</h3>';
-  if (!v.length && !p.pull && !p.echarpe) h += '<p class="gx-sm">Tu n’as pas encore de tricot. L’atelier de couture t’en fera de jolis, un jour !</p>';
+  if (!v.length && !p.pull && !p.echarpe) h += '<p class="gx-sm">Pas encore de tricot.</p>';
   for (const t of ['pull', 'echarpe']) if (p[t]) h += `<div class="gx-row"><div style="flex:1">${emo(t)} Tu portes ${t === 'pull' ? 'ton pull' : 'ton écharpe'} ${p[t].n}</div><button type="button" class="gx-skip" data-retire="${t}">Retirer</button></div>`;
   v.forEach((x, k) => { h += `<div class="gx-row"><div style="flex:1">${emo(x.t)} ${x.t === 'pull' ? 'Pull' : 'Écharpe'} ${x.n}</div><button type="button" class="gx-claim" data-porte="${k}">Porter</button></div>`; });
   el('gxGR2').innerHTML = h;
@@ -11493,7 +11506,7 @@ function the(who){
   try { if (envCurs().some(c => typeOf(c.e) === 'message' && c.e.to === who)) return _tp.apply(this, arguments); } catch(e){}
   try { if (courrierPour(who)) return _tp.apply(this, arguments); } catch(e){}
   try { const c = envCur(who); if (c && c.e.who === who && (c.s.got || (typeOf(c.e) === 'heure' && heureOk(c.e.quand)))) return _tp.apply(this, arguments); } catch(e){}
-  const h = homeOf(who), chez = maison || (h != null && MAISONS_SP.includes(O[h]));
+  const h = homeOf(who), chez = !!maison;   /* toucher la personne elle-même (même devant chez elle) : on lui parle dehors */
   if (chez){
     if (h != null && !chezSoi(who) && walkers.some(w => w.who === who)){ const w = walkers.find(w => w.who === who), dx = Math.round((w.px - 8)/T) - h % N, dy = Math.round((w.py - 10)/T) - ((h/N)|0);
       const ou = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'à l’est' : 'à l’ouest') : (dy > 0 ? 'au sud' : 'au nord'); cherche = {who, fin:Date.now() + 9000};
@@ -11522,8 +11535,10 @@ function the(who){
 
 /* toucher quelqu'un qui passe devant un bâtiment : c'est à lui qu'on parle, pas au bâtiment */
 { const _h = handAt; handAt = function(i){
-  if (S && S.started && !fogAt(i % N, (i/N)|0)){ const w = walkers.find(w => w.who !== 'gaspard' && PEOPLE[w.who] && !chezSoi(w.who) && Math.round((w.px - 8)/T) === i % N && Math.round((w.py - 10)/T) === ((i/N)|0));
-    if (w && O[i] && O[i] !== 'h' && S.homes[i] !== w.who) return tapPerson(w.who, true, false); }
+  if (S && S.started && !fogAt(i % N, (i/N)|0)){ const x = i % N, y = (i/N)|0;
+    // la case sous le doigt, ou celle de sa tête (le dessin dépasse vers le haut) : même devant sa propre maison, c'est à lui qu'on parle
+    const w = walkers.find(w => { if (w.who === 'gaspard' || !PEOPLE[w.who] || chezSoi(w.who)) return false; const wx = (w.px - 8)/T, wy = (w.py - 10)/T; return Math.abs(wx - x) <= 0.6 && wy - y >= -0.6 && wy - y <= 1.2; });
+    if (w && O[i] && !(O[i] === 'h' && S.homes[i] === 'toi')) return tapPerson(w.who, true, false); }
   return _h(i); }; }
 
 
@@ -11575,15 +11590,26 @@ function dessineMeuble(P, m){
 function kofiEtabli(){
   const h = homeOf('kofi'); if (h == null) return; const land = mainLandSet();
   for (let r = 1; r <= 3; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++){ if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
-    const i = h + dy*N + dx; if (i < 0 || i >= N*N || !land[i] || O[i] || G[i] === 'w' || G[i] === 'q' || S.homes[i]) continue;
-    O[i] = 'ɹ'; forceDraw = true; save(); setTimeout(() => { try { heartsAt(i); } catch(e){} toast('🔨 Kofi a installé son établi à côté de chez lui !', 3200); }, 600); return; }
+    const i = h + dy*N + dx; if (!etabliOk(i, h)) continue;
+    O[i] = 'ɹ'; S.gxEtabli = i; forceDraw = true; save(); setTimeout(() => { try { heartsAt(i); } catch(e){} toast('🔨 Kofi a installé son établi à côté de chez lui !', 3200); }, 600); return; }
 }
+/* l'établi ne se pose que sur de l'herbe ou du sable nus : jamais sur un chemin, une route, un champ… ni devant une porte */
+function etabliOk(i, h){ const land = mainLandSet(); if (i < 0 || i >= N*N || !land[i] || O[i] || S.homes[i] || (G[i] !== 'g' && G[i] !== 's') || fogAt(i % N, (i/N)|0)) return false;
+  for (const d of [N, -N, 1, -1]){ const j = i - d; if (j >= 0 && j < N*N && O[j] && S.homes[j] && d === N) return false; }   // pas juste sous une maison (sa porte)
+  return true; }
+/* les parties où Kofi l'avait posé sur un chemin : il le déplace une fois, tout seul */
+function etabliRepare(){ if (S.gxEtabliFix) return; const h = homeOf('kofi'); if (h == null) return; S.gxEtabliFix = true;
+  for (let r = 0; r <= 3; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++){ const i = h + dy*N + dx; if (i < 0 || i >= N*N || O[i] !== 'ɹ' || G[i] === 'g' || G[i] === 's') continue;
+    O[i] = null; for (let r2 = 1; r2 <= 4; r2++) for (let ey = -r2; ey <= r2; ey++) for (let ex = -r2; ex <= r2; ex++){ if (Math.max(Math.abs(ex), Math.abs(ey)) !== r2) continue; const k = h + ey*N + ex;
+      if (etabliOk(k, h)){ O[k] = 'ɹ'; S.gxEtabli = k; forceDraw = true; save(); return toast('🔨 Kofi a déplacé son établi : il gênait ton chemin !', 3200); } }
+    O[i] = 'ɹ'; save(); return; }
+  save(); }
 
 
 /* ---------- pour les testeurs : passer le temps, sans rien donner de gratuit ---------- */
 function passerTemps(){
   const dit = [], Q = ILO.q, P = palierN();
-  if (S.met.includes('job') && Date.now() - (S.gxPalAt || 0) < 180000){ S.gxPalAt = 0; const p = PALIERS[P]; if (p) dit.push(p.ok() ? `le chapitre « ${p.nom} » peut arriver` : p.need ? `prochain chapitre : il faut ${p.need}` : 'le chapitre suivant arrive bientôt'); }
+  if (S.met.includes('job') && Date.now() - (S.gxPalAt || 0) < 180000){ S.gxPalAt = 0; const p = PALIERS[P]; if (p) dit.push(p.ok() ? `le chapitre « ${p.nom} » peut arriver` : p.need ? `prochain chapitre : ${besoinCourt(p)}` : 'le chapitre suivant arrive bientôt'); }
   if (Object.entries(QPERS).some(([w, d]) => P >= d.P && !Q.p[w] && !(S.vill && S.vill[w]))){ Q.last = 0; Q.finAt = 0; dit.push('un nouvel habitant approche'); }
   const R_ = rst(); if (R_.at == null && P >= 3){ R_.next = 0; dit.push('une maison aura besoin d’être rangée'); }
   try { const C_ = cmds(); if (C_.list.length < 2 && C_.next > Date.now()){ C_.next = 0; dit.push('une commande arrive'); } } catch(e){}
@@ -11858,7 +11884,7 @@ const CONSTEL = [
   {id:'cerfvolant', nom:'Le Cerf-volant', p:[[.5,0],[.85,.35],[.5,.7],[.15,.35],[.6,.85],[.45,1]], e:[[0,1],[1,2],[2,3],[3,0],[2,4],[4,5]]}];
 const ciel = () => S.gxCiel || (S.gxCiel = {vus:[], nuit:-1});
 const JEU_CIEL = {
-  titre:'🌟 Les constellations', aide:'Job te prête sa longue-vue. Relie les étoiles du bout du doigt pour retrouver les trois formes de la nuit, en glissant d’étoile en étoile. Le modèle est en haut à droite.',
+  titre:'🌟 Les constellations', aide:'Job te prête sa longue-vue. Touche une étoile, puis la suivante : le trait se fait tout seul. Retrouve ainsi les trois formes de la nuit (tu peux aussi glisser d’étoile en étoile). Le modèle est en haut à droite.',
   setup(M){
     const vus = ciel().vus, pool = CONSTEL.filter(f => !vus.includes(f.id)), choix = (pool.length >= 3 ? pool : CONSTEL).slice().sort(() => Math.random() - .5).slice(0, 3);
     Object.assign(M, {formes:choix, k:0, erreurs:0, path:[], faits:[], doigt:null, flash:0});
@@ -11869,7 +11895,7 @@ const JEU_CIEL = {
     M.etoiles = f.p.map(([x, y]) => ({x:Math.round(ox + x*s), y:Math.round(oy + y*s*0.85), r:2, f:true, ph:Math.random()*6}));
     for (let n = 0; n < 26; n++){ for (let t = 0; t < 40; t++){ const x = 6 + Math.random()*(W - 12), y = 22 + Math.random()*(M.hy - 30);
       if (M.etoiles.every(e => Math.hypot(e.x - x, e.y - y) > 11)){ M.etoiles.push({x:Math.round(x), y:Math.round(y), r:Math.random() < .35 ? 2 : 1, f:false, ph:Math.random()*6}); break; } } }
-    M.lignes = []; M.path = []; M.tPlace = M.t;
+    M.lignes = []; M.path = []; M.sel = -1; M.tPlace = M.t;
   },
   fond(x, M){
     const W = M.LW, H = M.LH, hy = M.hy, img = x.createImageData(W, H);
@@ -11897,7 +11923,8 @@ const JEU_CIEL = {
     for (let k = 0; k < 40; k++){ const yy = hy + 4 + ((k*37) % 60), xx = (k*53 + T*6*(k % 3 + 1)) % W; x.fillStyle = 'rgba(120,140,210,.25)'; x.fillRect(Math.round(xx), yy, 3, 1); }
     const f = M.formes[Math.min(M.k, M.formes.length - 1)], aide = !M.fini && M.t - M.tPlace > 25;
     for (const [a, b] of M.lignes){ const A = M.etoiles[a], B = M.etoiles[b]; this.trait(x, A.x, A.y, B.x, B.y, '#ffe9a8'); }
-    if (M.path.length && M.doigt){ const A = M.etoiles[M.path[M.path.length - 1]]; this.trait(x, A.x, A.y, M.doigt[0], M.doigt[1], 'rgba(255,233,168,.45)'); }
+    if (M.sel >= 0 && M.glisse && M.doigt){ const A = M.etoiles[M.sel]; this.trait(x, A.x, A.y, M.doigt[0], M.doigt[1], 'rgba(255,233,168,.45)'); }
+    if (M.sel >= 0){ const A = M.etoiles[M.sel], rr = 4 + Math.round(Math.sin(T*5)); x.fillStyle = 'rgba(255,233,168,.8)'; for (let k = 0; k < 16; k++){ const an = k/16*6.283; x.fillRect(Math.round(A.x + Math.cos(an)*rr), Math.round(A.y + Math.sin(an)*rr), 1, 1); } }
     for (const e of M.etoiles){ const tw = 0.6 + 0.4*Math.sin(T*2.2 + e.ph), fort = e.f && aide ? 0.5 + 0.5*Math.sin(T*6 + e.ph) : 0;
       if (e.r > 1 || fort){ x.fillStyle = `rgba(200,210,255,${(0.22*tw + fort*0.4).toFixed(2)})`; x.fillRect(e.x - 1, e.y, 3, 1); x.fillRect(e.x, e.y - 1, 1, 3); }
       x.fillStyle = `rgba(255,252,240,${(0.65 + 0.35*tw).toFixed(2)})`; x.fillRect(e.x, e.y, 1, 1);
@@ -11911,15 +11938,18 @@ const JEU_CIEL = {
     el('gxMgS').textContent = `✦ ${M.k} / 3`;
   },
   trait(x, x0, y0, x1, y1, c){ x.fillStyle = c; const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) | 0; for (let i = 0; i <= n; i++){ const t = n ? i/n : 0; x.fillRect(Math.round(x0 + (x1 - x0)*t), Math.round(y0 + (y1 - y0)*t), 1, 1); } },
-  proche(M, X, Y){ let b = -1, d = 9; M.etoiles.forEach((e, i) => { const q = Math.hypot(e.x - X, e.y - Y); if (q < d){ d = q; b = i; } }); return b; },
-  down(M, X, Y){ const i = this.proche(M, X, Y); M.path = i >= 0 ? [i] : []; M.doigt = [X, Y]; },
-  move(M, X, Y){ if (!M.path.length || M.k >= M.formes.length) return; M.doigt = [X, Y]; const i = this.proche(M, X, Y), a = M.path[M.path.length - 1]; if (i < 0 || i === a) return;
-    const f = M.formes[M.k], nf = M.etoiles.filter(e => e.f).length, ia = a < nf ? a : -1, ib = i < nf ? i : -1;
+  proche(M, X, Y, r = 12){ let b = -1, d = r; M.etoiles.forEach((e, i) => { const q = Math.hypot(e.x - X, e.y - Y); if (q < d){ d = q; b = i; } }); return b; },
+  // on touche une étoile, puis la suivante : le trait se fait tout seul (on peut aussi glisser d'étoile en étoile)
+  relie(M, a, i){ const f = M.formes[M.k], nf = M.etoiles.filter(e => e.f).length, ia = a < nf ? a : -1, ib = i < nf ? i : -1;
     const bon = ia >= 0 && ib >= 0 && f.e.some(([p, q]) => (p === ia && q === ib) || (p === ib && q === ia));
-    if (bon){ if (!M.lignes.some(([p, q]) => (p === a && q === i) || (p === i && q === a))){ M.lignes.push([a, i]); try { sound('ramasse'); } catch(z){} }
-      M.path.push(i); if (M.lignes.length >= f.e.length) this.trouve(M); }
-    else { M.erreurs++; M.path = [i]; M.fx.push({x:M.etoiles[i].x, y:M.etoiles[i].y - 4, s:'✕', c:'#ff8a7a', vy:-8, d:0.6}); } },
-  up(M){ M.path = []; M.doigt = null; },
+    if (bon){ if (!M.lignes.some(([p, q]) => (p === a && q === i) || (p === i && q === a))){ M.lignes.push([a, i]); try { sound('ramasse'); } catch(z){} } if (M.lignes.length >= f.e.length){ M.sel = -1; this.trouve(M); } return true; }
+    M.erreurs++; M.fx.push({x:M.etoiles[i].x, y:M.etoiles[i].y - 4, s:'✕', c:'#ff8a7a', vy:-8, d:0.6}); return false; },
+  down(M, X, Y){ if (M.k >= M.formes.length) return; M.d0 = [X, Y]; M.glisse = false; M.doigt = [X, Y]; const i = this.proche(M, X, Y, 12); M.tapI = i;
+    if (i >= 0){ const k0 = M.k; if (M.sel >= 0 && M.sel !== i) this.relie(M, M.sel, i); M.sel = M.k === k0 ? i : -1; } },
+  move(M, X, Y){ if (M.k >= M.formes.length) return; M.doigt = [X, Y]; if (M.d0 && Math.hypot(X - M.d0[0], Y - M.d0[1]) > 4) M.glisse = true; if (!M.glisse || M.sel == null || M.sel < 0) return;
+    const j = this.proche(M, X, Y, 7), nf = M.etoiles.filter(e => e.f).length; if (j < 0 || j === M.sel || j >= nf) return;   // en glissant, on ignore les étoiles « pour faire joli »
+    const k0 = M.k; this.relie(M, M.sel, j); M.sel = M.k === k0 ? j : -1; },
+  up(M){ if (!M.glisse && M.tapI < 0) M.sel = -1; M.doigt = null; M.glisse = false; },
   trouve(M){ const f = M.formes[M.k]; M.faits.push({nom:f.nom, t:0}); M.flash = 1; const C_ = ciel(); if (!C_.vus.includes(f.id)) C_.vus.push(f.id); M.k++; M.score++;
     if (M.k >= 3){ const st = M.erreurs <= 2 ? 3 : M.erreurs <= 6 ? 2 : 1, pc = 2 + st; ciel().nuit = S.jour; statUp('ciels');
       return mgFin(st, `<p>« Trois constellations ! Tu as l’œil ${fe('d’une gardienne', 'd’un gardien', 'd’un·e gardien·ne')} de phare », sourit Job.</p><p>+${pc} 🐚 · ${C_.vus.length} / ${CONSTEL.length} constellations dans ton carnet</p>`, () => { S.res.k = (S.res.k || 0) + pc; if (st === 3) S.bonheur = bonheur() + 1; save(); renderRes(true); }); }
@@ -11940,8 +11970,8 @@ function sprT(k){ if (spriteT[k]) return spriteT[k]; const t = TRESORS.find(t =>
   const x = c.getContext('2d'); rows.forEach((r, y) => [...r].forEach((ch, k2) => { if (pal[ch]){ x.fillStyle = pal[ch]; x.fillRect(k2, y, 1, 1); } })); return spriteT[k] = c; }
 const JEU_MAREE = {
   titre:'🦀 La marée basse', aide:'La mer se retire pour quelques instants ! Touche les coquillages, les étoiles de mer et les crabes avant que l’eau ne remonte. Les crabes filent vite… et une perle se cache peut-être quelque part.',
-  setup(M){ M.D = 32; M.items = []; M.pris = {}; M.mer = M.LH*0.86;
-    const W = M.LW, H = M.LH; for (const t of TRESORS){ const n = t.rare ? (Math.random() < (t.k === 'perle' ? 0.55 : 0.4) ? 1 : 0) : t.n;
+  setup(M){ M.D = 20; M.items = []; M.pris = {}; M.mer = M.LH*0.86;
+    const W = M.LW, H = M.LH; for (const t of TRESORS){ const n = t.rare ? (Math.random() < (t.k === 'perle' ? 0.55 : 0.4) ? 1 : 0) : Math.round(t.n*1.4);
       for (let j = 0; j < n; j++) M.items.push({k:t.k, x:10 + Math.random()*(W - 20), y:H*0.18 + Math.random()*H*0.66, vx:0, enf:Math.random()*0.5, pris:false, br:Math.random()*6}); } },
   fond(x, M){
     const W = M.LW, H = M.LH, img = x.createImageData(W, H);
@@ -11959,7 +11989,7 @@ const JEU_MAREE = {
     M.mer = t < 4 ? H*0.86 - (H*0.86 - H*0.08)*(t/4) : t > D_ - 7 ? H*0.08 + (H*0.95 - H*0.08)*Math.min(1, (t - (D_ - 7))/7) : H*0.08;
     for (const it of M.items){ if (it.pris) continue; if (it.k === 'crabe'){ it.vx += (Math.random() - .5)*60*dt; it.vx = Math.max(-26, Math.min(26, it.vx)); it.x += it.vx*dt; if (it.x < 6 || it.x > M.LW - 6) it.vx *= -1; it.x = Math.max(6, Math.min(M.LW - 6, it.x)); }
       if (t > 4 && it.y < M.mer + 2 && !it.noye){ it.noye = true; } }
-    if (t >= D_){ const st = M.score >= 26 ? 3 : M.score >= 16 ? 2 : 1, pc = Math.max(1, Math.floor(M.score/3)), perle = M.pris.perle, bout = M.pris.bouteille;
+    if (t >= D_){ const st = M.score >= 24 ? 3 : M.score >= 14 ? 2 : 1, pc = 1 + st, perle = M.pris.perle, bout = M.pris.bouteille;
       S.gxMaree = S.jour; statUp('marees');
       mgFin(st, `<p>La mer est remontée. Ton panier est bien rempli !</p><p class="gx-sm">${Object.entries(M.pris).map(([k, n]) => `${n} ${{coque:'coques', bigorneau:'bigorneaux', etoile:'étoiles de mer', couteau:'couteaux', crabe:'crabes (relâchés !)', perle:'perle', bouteille:'bouteille'}[k]}`).join(' · ')}</p><p>+${pc} 🐚${perle ? ' · 🦪 une vraie perle !' : ''}${bout ? ' · 🍾 une bouteille à la mer' : ''}</p>`,
         () => { S.res.k = (S.res.k || 0) + pc; if (perle){ try { sacAjoute(ITEM[rpick(['L', 'H', 'V', 'T']) + 3]); } catch(e){} } if (bout){ try { statUp('bouteilles'); } catch(e){} } if (st === 3) S.bonheur = bonheur() + 1; save(); renderRes(true); }); }
@@ -12012,7 +12042,7 @@ const JEU_CERF = {
     for (const o of M.obs){ o.x -= o.v*dt; o.y += Math.sin(t*3 + o.ph)*6*dt; if (!o.touche && M.chute <= 0 && Math.abs(o.x - M.kx) < 8 && Math.abs(o.y - M.ky) < 8){ o.touche = true; M.chute = 0.9; M.serie = 0; M.fx.push({x:M.kx, y:M.ky - 8, s:'Oups !', c:'#ff8a7a', vy:-10}); } }
     for (const b of M.bonus){ b.x -= b.v*dt; b.y += Math.sin(t*2 + b.ph)*8*dt; if (!b.pris && Math.abs(b.x - M.kx) < 9 && Math.abs(b.y - M.ky) < 10){ b.pris = true; M.serie++; M.best = Math.max(M.best, M.serie); const p = (b.or ? 3 : 1) + (M.serie >= 5 ? 1 : 0); M.score += p; M.fx.push({x:b.x, y:b.y - 6, s:`+${p}`, c:b.or ? '#ffe08a' : '#fbf5e8', vy:-12}); try { sound('ramasse'); } catch(z){} } }
     M.obs = M.obs.filter(o => o.x > -10); M.bonus = M.bonus.filter(b => b.x > -10 && !b.pris);
-    if (t >= M.D){ const st = M.score >= 32 ? 3 : M.score >= 18 ? 2 : 1, pc = Math.max(1, Math.floor(M.score/4)); S.gxCerf = S.jour; statUp('cerfs');
+    if (t >= M.D){ const st = M.score >= 32 ? 3 : M.score >= 18 ? 2 : 1, pc = 1 + st; S.gxCerf = S.jour; statUp('cerfs');
       mgFin(st, `<p>Le vent tombe doucement, et le cerf-volant redescend dans tes bras.</p><p class="gx-sm">${M.score} points · meilleure série : ${M.best}</p><p>+${pc} 🐚</p>`, () => { S.res.k = (S.res.k || 0) + pc; if (st === 3) S.bonheur = bonheur() + 1; save(); renderRes(true); }); }
   },
   draw(x, M, T){ const W = M.LW;
@@ -12139,13 +12169,13 @@ function bip(f, dur, {type = 'sine', vol = 0.2, glisse = 0, bus = 'fx', at = 0, 
 function souffle(dur, {f = 1200, q = 1, type = 'bandpass', vol = 0.3, at = 0, bus = 'fx'} = {}){ const ac = SON.ac; if (!ac) return; const t = ac.currentTime + at, s = ac.createBufferSource(); s.buffer = SON.bruit; s.playbackRate.value = 1 + Math.random()*0.3;
   const fi = ac.createBiquadFilter(); fi.type = type; fi.frequency.value = f; fi.Q.value = q; const g = ac.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); s.connect(fi); fi.connect(g); g.connect(SON[bus]); s.start(t, Math.random()*2); s.stop(t + dur + 0.05); }
 const SONS = {
-  ramasse:() => { bip(880, 0.12, {vol:0.12}); bip(1320, 0.14, {vol:0.1, at:0.06}); },
-  merci:() => { bip(660, 0.18, {vol:0.12, type:'triangle'}); bip(990, 0.25, {vol:0.1, type:'triangle', at:0.09}); },
+  ramasse:() => { souffle(0.09, {f:700, q:0.7, type:'lowpass', vol:0.35}); bip(210, 0.12, {vol:0.12, glisse:-70}); },   // un petit « pof », comme dans un panier
+  merci:() => { bip(440, 0.45, {vol:0.09, attaque:0.01}); bip(1100, 0.1, {vol:0.025}); },   // une petite cloche en bois
   pose:() => { souffle(0.12, {f:400, q:0.8, vol:0.5}); bip(180, 0.12, {vol:0.18, type:'triangle', glisse:-60}); },
   bois:() => { bip(240, 0.09, {vol:0.3, type:'triangle', glisse:-120}); souffle(0.08, {f:900, q:2, vol:0.35}); bip(200, 0.1, {vol:0.2, type:'triangle', glisse:-90, at:0.12}); },
   pierre:() => { souffle(0.18, {f:2400, q:1.2, vol:0.35}); bip(140, 0.15, {vol:0.22, type:'square', glisse:-60}); souffle(0.1, {f:3500, q:2, vol:0.2, at:0.08}); },
   carillon:() => [784, 988, 1175, 1568].forEach((f, k) => bip(f, 0.7, {vol:0.09, type:'sine', at:k*0.09})),
-  jingle:() => [523, 659, 784, 1047, 784, 1047].forEach((f, k) => bip(f, k > 3 ? 0.6 : 0.25, {vol:0.1, type:'triangle', at:[0, 0.12, 0.24, 0.36, 0.6, 0.72][k]})),
+  jingle:() => [659, 523, 784].forEach((f, k) => { bip(f, 1.4, {vol:0.05, attaque:0.02, at:k*0.42}); bip(f*2, 0.6, {vol:0.012, attaque:0.02, at:k*0.42}); }),   // un carillon lent
   lanterne:() => { souffle(0.25, {f:700, q:0.7, vol:0.25}); bip(1046, 0.4, {vol:0.06, at:0.05}); },
   ronron:() => { for (let k = 0; k < 6; k++) souffle(0.32, {f:120, q:3, vol:0.9, at:k*0.36, type:'lowpass'}); },
   wouf:() => { bip(320, 0.12, {vol:0.3, type:'sawtooth', glisse:-140}); souffle(0.1, {f:500, q:1, vol:0.3}); bip(300, 0.14, {vol:0.28, type:'sawtooth', glisse:-130, at:0.22}); },
@@ -12165,8 +12195,7 @@ function sonAmbiance(dt){ const ac = SON.ac; if (!ac || ac.state !== 'running' |
   SON.t -= dt; if (SON.t > 0 || mg) return; const nuit = h >= 21 || h < 6;
   if (nuit){ SON.t = 0.5 + Math.random()*0.9; const f = 4200 + Math.random()*500; for (let k = 0; k < 3; k++) bip(f, 0.05, {vol:0.025, type:'sine', at:k*0.07, bus:'amb'}); }   // les grillons
   else if (pluie){ SON.t = 2; }
-  else { SON.t = 2.5 + Math.random()*5; if (Math.random() < 0.25*eau + 0.05){ bip(1250, 0.35, {vol:0.04, type:'triangle', glisse:-500, bus:'amb'}); bip(1150, 0.3, {vol:0.035, type:'triangle', glisse:-450, at:0.35, bus:'amb'}); }   // une mouette au loin
-    else { const f = 2600 + Math.random()*1400, n = 2 + Math.floor(Math.random()*4); for (let k = 0; k < n; k++) bip(f + (k % 2 ? 300 : 0), 0.07, {vol:0.03, glisse:600, at:k*0.11, bus:'amb'}); } }   // un oiseau
+  else SON.t = 2;   // le jour : juste la mer et le vent (les petits cris d'oiseaux faisaient des « fouit » agaçants)
   if (feu && !nuit && Math.random() < 0.5) for (let k = 0; k < 4; k++) souffle(0.03, {f:3000, q:2, vol:0.15, at:Math.random()*1.5, bus:'amb'});
   if (feu && nuit) for (let k = 0; k < 6; k++) souffle(0.03, {f:3000, q:2, vol:0.18, at:Math.random()*1.5, bus:'amb'});
 }
@@ -12188,13 +12217,14 @@ const nuitKey = () => heure() < 5 ? S.jour - 1 : S.jour;
 const JEUX_JOUR = [
   {id:'ciel', jeu:JEU_CIEL, nom:'🌟 Les constellations', quand:'la nuit, avec Job (20 h – 5 h)', dispo:() => S.met.includes('job') && palierN() >= 2, ok:() => (heure() >= 20 || heure() < 5) && ciel().nuit !== nuitKey()},
   {id:'maree', jeu:JEU_MAREE, nom:'🦀 La marée basse', quand:'le matin (6 h – 12 h)', dispo:() => palierN() >= 2, ok:() => heure() >= 6 && heure() < 12 && S.gxMaree !== S.jour},
+  {id:'plonge', get jeu(){ return JEU_PLONGEE; }, nom:'🤿 La plongée avec Yuna', quand:'en journée (8 h – 18 h)', dispo:() => yunaEtape() === 99, ok:() => heure() >= 8 && heure() < 18 && plonge().jour !== S.jour},
   {id:'cerf', jeu:JEU_CERF, nom:'🪁 Le cerf-volant', quand:'l’après-midi, quand le vent se lève (12 h – 19 h)', dispo:() => palierN() >= 4, ok:() => heure() >= 12 && heure() < 19 && S.gxCerf !== S.jour}];
 function jeuxHTML(){ const L = JEUX_JOUR.filter(j => j.dispo()); if (!L.length) return '';
   return `<div class="gx-card"><b>🎮 Les jeux du jour</b>${L.map(j => `<div class="gx-row"><div style="flex:1"><b>${j.nom}</b><div class="gx-sm">${j.ok() ? 'C’est le moment !' : 'Une fois par jour, ' + j.quand}</div></div>${j.ok() ? `<button type="button" class="gx-claim" data-ilo="jeu-${j.id}">Jouer</button>` : ''}</div>`).join('')}</div>`; }
 function lanceJeu(id){ const j = JEUX_JOUR.find(j => j.id === id); if (!j || !j.ok()) return toast('Ce n’est pas le moment…', 1800); gxClose(); hideBulle(); mgOuvre(j.jeu); }
 function jeuxTick(){ if (!S.started) return; const A = S.gxJeuxAvis || (S.gxJeuxAvis = {});
   for (const j of JEUX_JOUR){ if (!j.dispo() || !j.ok()) continue; const cle = j.id + (j.id === 'ciel' ? nuitKey() : S.jour); if (A[j.id] === cle) continue; A[j.id] = cle; save();
-    toast({ciel:'🌟 Le ciel est magnifique ce soir… Job t’attend en haut du phare (carnet → Jouer).', maree:'🦀 La mer se retire ! C’est la marée basse (carnet → Jouer).', cerf:'🪁 Le vent se lève sur la plage : parfait pour le cerf-volant (carnet → Jouer).'}[j.id], 4200); break; } }
+    toast({ciel:'🌟 Le ciel est magnifique ce soir… Job t’attend en haut du phare (carnet → Jouer).', maree:'🦀 La mer se retire ! C’est la marée basse (carnet → Jouer).', cerf:'🪁 Le vent se lève sur la plage : parfait pour le cerf-volant (carnet → Jouer).', plonge:'🤿 Yuna part plonger au vieux port (carnet → Jouer).'}[j.id], 4200); break; } }
 
 
 /* la couleur des rayures : entre les deux couleurs, et toujours un peu plus foncée que le pelage */
@@ -12301,7 +12331,7 @@ function faune(){
   // tout ce petit monde bouge
   for (const f of L){ f.vie -= dt;
     if (f.k === 'pap'){ f.ph += dt; f.x = f.cx + Math.sin(f.ph*0.9)*10 + Math.sin(f.ph*2.3)*3; f.y = f.cy - 6 + Math.sin(f.ph*1.3)*5; if (Math.random() < 0.004){ f.cx += rint(17) - 8; f.cy += rint(9) - 4; } }
-    if (f.k === 'mou'){ f.ph += dt; if (!f.vol && player && Math.hypot(player.px - f.x, player.py - f.y) < 28){ f.vol = true; f.vx = (f.x > player.px ? 1 : -1)*38; f.vie = 3; f.dir = Math.sign(f.vx); try { if (Math.random() < 0.5) sound('clic'); } catch(e){} } if (f.vol){ f.x += f.vx*dt; f.y -= 26*dt; } }
+    if (f.k === 'mou'){ f.ph += dt; if (!f.vol && player && Math.hypot(player.px - f.x, player.py - f.y) < 28){ f.vol = true; f.vx = (f.x > player.px ? 1 : -1)*38; f.vie = 3; f.dir = Math.sign(f.vx); } if (f.vol){ f.x += f.vx*dt; f.y -= 26*dt; } }
     if (f.k === 'poi') f.t += dt;
     if (f.k === 'luc'){ f.ph += dt; f.x += Math.sin(f.ph*0.7)*4*dt; f.y += Math.cos(f.ph*0.5)*3*dt; }
     if (f.k === 'ecu'){ if (f.stop > 0 && f.vie < 2.2 && f.vie > 1){ f.stop -= dt; } else f.x += f.dir*36*dt; }
@@ -12322,7 +12352,170 @@ function faune(){
 }
 { const _dh = drawHearts; drawHearts = function(){ _dh.apply(this, arguments); try { faune(); } catch(e){ console.warn(e); } }; }
 
-window.gxDebug = {FA, tomasMaisonTick, bulleRue, AG, animalSous, versMonde, SON, aniDraw, openFleur, openRace, startRace, openCanoe, openVerre, openGrenier, mgOuvre, JEU_LANT, openLanternes, JEU_CIEL, JEU_MAREE, JEU_CERF, MG, lanceJeu, openVoyage, visiteurTick, suiveurId, mesAnimaux, demolirRuine, TX, txChoix, boutCheck, passerTemps, kofiEtabli, gxPop, fete, planFete, chezSoi, dehors, dedans, RG, MISSIONS, mis, missionsTick, ouvreCarnet, prendrePhoto, photoPortrait, photoAnimal, photos, enqueteHTML, barqueTomas, compNaissance, menuAnimal, openPerso, openVerre, VR, PC, comp, FX, cadeauCompagnon, toquer, discuter, phraseDe, choixPhare, commencePlace, placeAuto, poseChantier, jobTick, chatTick, maisonIle, ILO, QPERS, grands, ouvreChantier, livrer, openGrand, openBat, openHabitants, openBoutique, openProduits, achete, vendre, prods, vets, porter, offrirA, cmds, livrerCmd, nouvelleCmd, questsTick, iloTick, passerEtape, donnerEtape, arriveePerso, trouveTick, placeGrand, ani, animauxTick, aniAt, caresse, naitre, openLanternes, ln, fete, planFete, feteTick, feteMatin, enFete, openAlbum, planteTick, cueillir, tempete, tempeteTick, reparer, alb, PLANTES, COQS, openRang, rangTick, rg, rst, defisTick, noelTick, dst, stats, openFleur, openGrenier, ruinesTick, fl, gr, finMystere, croixTick, creuser, archMatin, openCanoe, cn, openRace, race, startRace, openBroc, openVillage, PALIERS, palierTick, findClue, towerTap, addBrume, sow, ITEM};
+/* ================== YUNA : LE VIEUX PORT, L'ÉPAVE ET LA PLONGÉE ================== */
+const plonge = () => S.gxPlonge || (S.gxPlonge = {n:0, jour:0, tresors:0});
+const yunaEtape = () => { const st = ILO.q && ILO.q.p && ILO.q.p.yuna; return !st ? -1 : st.fini ? 99 : st.step; };
+/* le vieux port englouti (les pierres de l'ancien quai) et, un peu plus au large, l'épave du Pétrel */
+function vieuxPortPlace(){
+  if (!S.ruines) try { ruinesPlace(); } catch(e){ console.warn(e); }
+  if (S.gxEpave != null && O[S.gxEpave] === 'Ƹ') return;
+  const R_ = S.ruines ? S.ruines.lever.concat(S.ruines.rester) : [], land = mainLandSet(), c = [];
+  for (let i = 0; i < N*N; i++){ const [x, y] = xy(i); if (x < 2 || y < 2 || x > N - 3 || y > N - 3 || G[i] !== 'w' || O[i] || isleOf(i) || fogAt(x, y)) continue;
+    if (near8(i, j => G[j] !== 'w')) continue; const d = R_.length ? Math.min(...R_.map(j => cheb(i, j))) : 99; if (R_.length ? (d >= 2 && d <= 4) : near8(i, j => near8(j, k => land[k]))) c.push([d, i]); }
+  if (!c.length) return; c.sort((a, b) => a[0] - b[0]); const i = c[Math.min(c.length - 1, rint(Math.min(4, c.length)))][1];
+  O[i] = 'Ƹ'; S.gxEpave = i; forceDraw = true; save();
+}
+/* l'épave, à moitié dans l'eau : la coque penchée, le mât cassé, des algues */
+{ const _d = drawObject; drawObject = function(o, ox, oy, x, y, wl){
+  if (o === 'Ƹ' && G[y*N + x] === 'w'){ const b = reduce ? 0 : Math.round(Math.sin(now/700)*1);
+    R(ox, oy + 12, 16, 3, 'rgba(10,30,50,.28)');
+    R(ox + 1, oy + 8, 13, 5, '#4a3a2c'); R(ox + 2, oy + 7, 11, 1, '#5e4a36'); R(ox + 13, oy + 9, 2, 3, '#4a3a2c'); R(ox + 1, oy + 9, 1, 3, '#3a2c20');
+    for (let k = 0; k < 4; k++) R(ox + 2 + k*3, oy + 9, 2, 1, '#2e241a'); R(ox + 6, oy + 10, 3, 2, '#1e1812');   // le trou dans la coque
+    R(ox + 9, oy + 1, 1, 7, '#4a3426'); R(ox + 7, oy + 3, 4, 1, '#4a3426'); R(ox + 10, oy + 1, 2, 1, '#4a3426');   // le mât cassé
+    R(ox + 3, oy + 7, 1, 2, '#4f7a3a'); R(ox + 11, oy + 7, 1, 1, '#5a8a4a');
+    R(ox, oy + 11, 16, 3, 'rgba(60,130,170,.55)'); R(ox + 2 + b, oy + 11, 5, 1, 'rgba(255,255,255,.45)'); R(ox + 10 - b, oy + 12, 4, 1, 'rgba(255,255,255,.35)');
+    if (!reduce) forceDraw = true; return; }
+  return _d.apply(this, arguments); }; }
+PROTEGE['Ƹ'] = '⚓ L’épave du Pétrel. Yuna dit qu’on peut plonger tout autour…';
+/* toucher l'épave ou les vieilles pierres : on plonge (pendant la quête, puis une fois par jour) */
+{ const _h = handAt; handAt = function(i){ const [x, y] = xy(i), e = yunaEtape();
+  if (!fogAt(x, y) && (O[i] === 'Ƹ' || O[i] === 'Ǫ')){
+    if (O[i] === 'Ǫ' && e === 2 && S.ruines && S.ruines.lever.includes(i)){ ruineLeve(i); return; }
+    if (e === 1){ hideBulle(); return mgOuvre(JEU_PLONGEE); }
+    if (e === 99){ if (plonge().jour !== S.jour){ hideBulle(); return mgOuvre(JEU_PLONGEE); } return toast('🤿 Yuna se repose : on replongera demain !', 2200); }
+  }
+  return _h(i); }; }
+/* les trois trésors du vieux port, un par plongée */
+const TRESORS_PORT = [
+  {nom:'une vieille clé rouillée', d:[B('carnet', 'Yuna remonte avec une vieille clé rouillée entre les dents.'), B('yuna', '« La clé de quelque chose. On ne saura sans doute jamais quoi. C’est ça qui est beau ! »')]},
+  {nom:'une assiette à fleurs bleues', d:[B('carnet', 'Yuna remonte avec une assiette ébréchée, peinte de petites fleurs bleues.'), B('yuna', '« Quelqu’un a mangé là-dessus, il y a très longtemps. Face à la mer, j’espère. »')]},
+  {nom:'la cloche du port', d:[B('carnet', 'Yuna remonte lentement, en tirant une corde… et quelque chose de lourd, tout vert-de-gris.'), B('yuna', '« Une cloche ! La cloche du vieux port ! »')]}];
+
+/* ---------- 🤿 La plongée : on fouille l'épave et le vieux port, sans oublier de remonter respirer ---------- */
+const JEU_PLONGEE = {
+  titre:'🤿 La plongée', aide:'Garde le doigt sur l’écran : tu nages vers lui. Fouille les recoins de l’épave et des vieilles pierres… et remonte respirer quand ta bulle d’air se vide !',
+  setup(M){ const W = M.LW, H = M.LH; M.D = 45; M.surf = Math.round(Math.max(44, H - 240)); M.fondY = H - 26; M.px = W*0.5; M.py = M.surf + 4; M.cible = null; M.air = 1; M.remonte = false; M.trouves = 0; M.butin = {};
+    M.poissons = []; for (let k = 0; k < 7; k++) M.poissons.push({x:Math.random()*W, y:M.surf + 20 + Math.random()*(H - 80), v:(8 + Math.random()*12)*(Math.random() < .5 ? 1 : -1), c:rpick(['#f2c14e', '#e8913a', '#7ab0e8', '#c8d8e0'])});
+    M.bulles = [];
+    // l'épave, à droite, et les vieilles pierres, à gauche : les cachettes sont dans leurs recoins
+    M.ex = Math.round(W*0.58); M.ey = M.fondY - 34;
+    const sp = [[M.ex + 14, M.ey + 20], [M.ex + 38, M.ey + 24], [M.ex + 58, M.ey + 14], [M.ex + 26, M.ey + 8], [18, M.fondY - 10], [40, M.fondY - 22], [62, M.fondY - 6], [W*0.45, M.fondY - 2]];
+    const t_ = plonge().tresors < 3 ? 'tresor' : 'objet', lot = [t_, 'perle', 'objet', 'coquillage', 'coquillage', 'coquillage', 'coquillage', 'coquillage'].sort(() => Math.random() - .5);
+    M.caches = sp.map(([x, y], k) => ({x:Math.round(x), y:Math.round(y), k:lot[k], pris:false, ph:Math.random()*6})); },
+  fond(x, M){ const W = M.LW, H = M.LH, img = x.createImageData(W, H), s = M.surf, f = M.fondY;
+    trame(img, W, 0, s, [[0, '#5d9ad0'], [.7, '#a8d2ec'], [1, '#e6f2f2']]);
+    trame(img, W, s, f, [[0, '#3f9cc4'], [.3, '#2a7aa8'], [.7, '#16507a'], [1, '#0c3456']]);
+    trame(img, W, f, H, [[0, '#a8946a'], [.4, '#8a7a56'], [1, '#5e5440']]);
+    for (let k = 0; k < 5; k++){ const x0 = 20 + k*38; for (let y = s; y < f; y++){ const w = 3 + (y - s)*0.08, xx = x0 + (y - s)*0.35; for (let j = 0; j < w; j++) mgPx(img, W, xx + j, y, '#bfe6f6', 0.06*(1 - (y - s)/(f - s))); } }   // les rais de lumière
+    for (let k = 0; k < 220; k++) mgPx(img, W, Math.random()*W, f + Math.random()*(H - f), Math.random() < .5 ? '#c8b488' : '#6e6248', 0.7);
+    x.putImageData(img, 0, 0);
+    // au-dessus de l'eau : des nuages, et la barque de Yuna avec son drapeau de plongée
+    x.fillStyle = 'rgba(255,255,255,.85)'; for (const [cx, cy, cw] of [[20, s*0.3, 26], [110, s*0.18, 34], [150, s*0.5, 20]]){ x.fillRect(Math.round(cx), Math.round(cy), cw, 4); x.fillRect(Math.round(cx + 4), Math.round(cy - 3), Math.round(cw*0.5), 3); }
+    const bx = Math.round(W*0.6), by = s - 4; x.fillStyle = '#7a4a2a'; x.fillRect(bx, by, 24, 4); x.fillRect(bx + 2, by + 4, 20, 2); x.fillStyle = '#b07a48'; x.fillRect(bx, by, 24, 1);
+    x.fillStyle = '#5a3a24'; x.fillRect(bx + 18, by - 14, 1, 14); x.fillStyle = '#d8483c'; x.fillRect(bx + 19, by - 14, 7, 5); x.fillStyle = '#fbf5e8'; for (let k = 0; k < 5; k++) x.fillRect(bx + 19 + k + 1, by - 14 + k, 1, 1);
+    x.fillStyle = '#2e6fa8'; x.fillRect(bx + 6, by - 5, 3, 5); x.fillStyle = '#c9946a'; x.fillRect(bx + 6, by - 8, 3, 3); x.fillStyle = '#1e1e24'; x.fillRect(bx + 6, by - 9, 3, 1);   // Yuna, qui t'attend
+    // les vieilles pierres du port, empilées
+    for (const [bx, by, bw, bh] of [[6, f - 14, 22, 14], [26, f - 26, 26, 26], [50, f - 12, 20, 12], [10, f - 26, 14, 12]]){ x.fillStyle = '#3e5866'; x.fillRect(bx, by, bw, bh); x.fillStyle = '#4e6c7a'; x.fillRect(bx, by, bw, 2); x.fillStyle = '#2c4250'; x.fillRect(bx + Math.round(bw/2), by + 3, 1, bh - 3); x.fillRect(bx, by + Math.round(bh/2), bw, 1); }
+    // l'épave, penchée, avec ses trous
+    const ex = M.ex, ey = M.ey; x.fillStyle = '#3a2c20'; for (let k = 0; k < 72; k++){ const hh = 26 - Math.abs(k - 36)*0.25 + (k > 60 ? -(k - 60)*0.9 : 0); x.fillRect(ex + k, ey + 34 - hh + k*0.12, 1, hh); }
+    x.fillStyle = '#4a3a2a'; for (let r = 0; r < 4; r++) x.fillRect(ex + 2, ey + 12 + r*6 + r, 66, 1);
+    x.fillStyle = '#120e0a'; for (const [hx, hy, hw, hh] of [[ex + 10, ey + 17, 9, 6], [ex + 33, ey + 21, 10, 6], [ex + 54, ey + 12, 8, 5], [ex + 22, ey + 5, 7, 4]]) x.fillRect(hx, hy, hw, hh);   // les recoins sombres
+    x.fillStyle = '#3a2c20'; x.fillRect(ex + 30, ey - 30, 2, 36); x.fillRect(ex + 24, ey - 22, 14, 2);   // le mât
+    for (let k = 0; k < 14; k++){ const ax = 4 + Math.random()*(W - 8), ah = 6 + Math.random()*14; x.fillStyle = k % 2 ? '#3f7a3a' : '#5a8a4a'; for (let j = 0; j < ah; j++) x.fillRect(Math.round(ax + Math.sin(j*0.6)*1.5), f - j, 1, 1); }   // les algues
+  },
+  step(M, dt){ const W = M.LW, H = M.LH;
+    // nager vers le doigt ; sans air, on remonte tout seul
+    if (M.remonte){ M.py -= 40*dt; if (M.py <= M.surf + 2){ M.remonte = false; } }
+    else if (M.cible){ const dx = M.cible[0] - M.px, dy = M.cible[1] - M.py, d = Math.hypot(dx, dy); if (d > 1){ const v = Math.min(d, 60*dt); M.px += dx/d*v; M.py += dy/d*v; } M.dir = dx < -1 ? -1 : dx > 1 ? 1 : (M.dir || 1); }
+    M.px = Math.max(4, Math.min(W - 4, M.px)); M.py = Math.max(M.surf + 2, Math.min(M.fondY - 3, M.py));
+    const sousLEau = M.py > M.surf + 5;
+    if (sousLEau){ M.air -= dt/13; if (M.air <= 0 && !M.remonte){ M.air = 0; M.remonte = true; M.cible = null; M.fx.push({x:M.px, y:M.py - 8, s:'De l’air !', c:'#bfe6f6', vy:-10, t:0, d:1}); } }
+    else M.air = Math.min(1, M.air + dt/1.6);
+    if (sousLEau && Math.random() < dt*3) M.bulles.push({x:M.px + (M.dir || 1)*3, y:M.py - 3, t:0});
+    for (const b of M.bulles){ b.t += dt; b.y -= 14*dt; b.x += Math.sin(b.t*6)*0.2; } M.bulles = M.bulles.filter(b => b.y > M.surf);
+    for (const p of M.poissons){ p.x += p.v*dt; if (p.x < -6) p.x = W + 6; if (p.x > W + 6) p.x = -6; if (Math.hypot(p.x - M.px, p.y - M.py) < 14){ p.v = Math.sign(p.x - M.px || 1)*Math.abs(p.v)*1.02; } }
+    for (const c of M.caches){ if (c.pris || Math.hypot(c.x - M.px, c.y - M.py) > 8) continue; c.pris = true; M.trouves++; M.butin[c.k] = (M.butin[c.k] || 0) + 1;
+      const p = {tresor:4, perle:3, objet:2, coquillage:1}[c.k]; M.score += p; try { sound('ramasse'); } catch(e){}
+      M.fx.push({x:c.x, y:c.y - 6, s:{tresor:'✨ Un trésor !', perle:'Une perle !', objet:'Un vieil objet !', coquillage:'+1 🐚'}[c.k], c:c.k === 'coquillage' ? '#fbf5e8' : '#ffe9a8', vy:-10, t:0, d:1.1}); }
+    if (M.t >= M.D || M.caches.every(c => c.pris)) this.fin(M);
+  },
+  fin(M){ if (M.fini) return; const n = M.trouves, st = n >= 7 ? 3 : n >= 4 ? 2 : 1, pc = 1 + st, P = plonge(), b = M.butin, tr = b.tresor ? TRESORS_PORT[Math.min(2, P.tresors)] : null;
+    P.n++; P.jour = S.jour; try { statUp('plongees'); } catch(e){}
+    const quoi = Object.entries(b).map(([k, v]) => k === 'tresor' ? tr.nom : `${v} ${{perle:'perle', objet:'vieil objet', coquillage:'coquillage'}[k]}${v > 1 ? 's' : ''}`).join(' · ');
+    mgFin(st, `<p>${n ? 'Tu remontes, les mains pleines !' : 'Pas de chance cette fois… mais quelle balade !'}</p>${quoi ? `<p class="gx-sm">${quoi}</p>` : ''}<p>+${pc} 🐚</p>`, () => {
+      S.res.k = (S.res.k || 0) + pc; if (st === 3) S.bonheur = bonheur() + 1;
+      if (b.perle) try { sacAjoute(ITEM[rpick(['L', 'H', 'V', 'T']) + 3]); } catch(e){}
+      if (b.objet) try { const [id] = rpick(GASPARD_RARE.filter(([x]) => x !== 'C')); sacAjoute(id); } catch(e){}
+      if (tr){ S.gxPlongeDire = Math.min(2, P.tresors); P.tresors++; } save(); renderRes(true); }); },
+  draw(x, M, T){ const W = M.LW, H = M.LH;
+    for (let k = 0; k < W; k += 2){ const yy = M.surf + Math.round(Math.sin(k*0.15 + T*2)*1.2); x.fillStyle = 'rgba(255,255,255,.55)'; x.fillRect(k, yy, 2, 1); }   // la surface qui ondule
+    for (const c of M.caches){ if (c.pris) continue; const sc = Math.sin(T*2.5 + c.ph); if (sc > 0.75){ x.fillStyle = `rgba(255,250,220,${((sc - 0.75)*3).toFixed(2)})`; x.fillRect(c.x, c.y - 1, 1, 3); x.fillRect(c.x - 1, c.y, 3, 1); } }   // un éclat, de temps en temps
+    for (const p of M.poissons){ const px_ = Math.round(p.x), py_ = Math.round(p.y), d = p.v > 0 ? 1 : -1; x.fillStyle = p.c; x.fillRect(px_ - 2, py_, 5, 2); x.fillRect(px_ - 2 - d*2, py_ - 1, 1, 4); x.fillStyle = '#1b1b2a'; x.fillRect(px_ + d*2, py_, 1, 1); }
+    for (const b of M.bulles){ x.fillStyle = 'rgba(230,248,255,.7)'; x.fillRect(Math.round(b.x), Math.round(b.y), 1, 1); }
+    // toi, en combinaison, avec ton masque
+    const px_ = Math.round(M.px), py_ = Math.round(M.py), d = M.dir || 1, L = myLook(), bat = Math.floor(T*6) % 2;
+    x.fillStyle = '#23324a'; x.fillRect(px_ - 4, py_ - 1, 8, 3); x.fillRect(px_ - d*5 - (d < 0 ? 0 : 1), py_ + bat - 1, 2, 2);   // le corps, les palmes
+    x.fillStyle = '#f2c14e'; x.fillRect(px_ - d*6 - (d < 0 ? 0 : 1), py_ - 1 + bat, 2, 3);
+    x.fillStyle = L.skin; x.fillRect(px_ + d*4 - (d < 0 ? 2 : 0), py_ - 2, 3, 3); x.fillStyle = L.hair; x.fillRect(px_ + d*4 - (d < 0 ? 2 : 0), py_ - 3, 3, 1);
+    x.fillStyle = '#9fd8f0'; x.fillRect(px_ + d*5 - (d < 0 ? 1 : 0), py_ - 2, 1, 1);
+    // la bulle d'air
+    const aw = 44, ay = M.surf - 12; x.fillStyle = '#e6f6ff'; x.fillRect(9, ay - 1, 4, 1); x.fillRect(8, ay, 1, 4); x.fillRect(13, ay, 1, 4); x.fillRect(9, ay + 4, 4, 1); x.fillRect(10, ay + 1, 1, 1);   // une petite bulle
+    x.fillStyle = 'rgba(10,20,40,.45)'; x.fillRect(20, ay, aw + 2, 5); x.fillStyle = M.air < 0.25 ? '#ff6a5a' : '#4fb0e0'; x.fillRect(21, ay + 1, Math.round(aw*M.air), 3);
+    el('gxMgS').textContent = `🔎 ${M.trouves} / ${M.caches.length} · ⏱️ ${Math.max(0, Math.ceil(M.D - M.t))} s`;
+  },
+  down(M, X, Y){ if (!M.remonte) M.cible = [X, Y]; }, move(M, X, Y){ if (!M.remonte) M.cible = [X, Y]; }, up(M){ M.cible = null; }
+};
+/* le trésor se raconte une fois revenu·e sur l'île */
+setInterval(() => { try { if (S && S.gxPlongeDire != null && !MG.open && !dialogOpen() && D.querySelectorAll('.gx-ov:not([hidden])').length === 0){ const k = S.gxPlongeDire; S.gxPlongeDire = null; save(); sayList(TRESORS_PORT[k].d); } } catch(e){} }, 1000);
+
+/* le blé : si tu n'as plus une seule graine et aucun champ, quelqu'un t'en laisse un petit sac (une fois par jour) */
+function grainesTick(){ if (!S.started || !unlocked('k') || (S.res.w || 0) >= 1 || G.includes('k') || S.gxGraines === S.jour) return;
+  S.gxGraines = S.jour; S.res.w = (S.res.w || 0) + 4; save(); renderRes(true); toast('🌾 On t’a laissé un petit sac de graines de blé : 4 graines pour semer ton champ !', 3600); }
+setInterval(() => { try { grainesTick(); } catch(e){} }, 3000);
+/* ================== LES ENCLOS : des clôtures tout autour, et les bêtes y restent ================== */
+const FERME = new Set(['poule', 'mouton', 'vache', 'chevre']);
+const ENC = {cache:new Map()};
+const encPassable = i => i >= 0 && i < N*N && G[i] !== 'w' && G[i] !== 'q' && O[i] !== 'F' && mainLandSet()[i];
+/* la zone fermée qui contient la case « depart » (ou null si elle n'est pas fermée par des clôtures, ou trop grande) */
+function enclosDe(depart, max = 140){
+  const c = ENC.cache.get(depart); if (c && performance.now() - c.t < 3000) return c.z;
+  let z = null;
+  if (encPassable(depart)){ const vu = new Set([depart]), file = [depart]; let ouvert = false, clos = false;
+    while (file.length){ const i = file.pop(); if (vu.size > max){ ouvert = true; break; } const x = i % N;
+      for (const d of [1, -1, N, -N]){ const j = i + d; if (j < 0 || j >= N*N || (d === 1 && x === N - 1) || (d === -1 && x === 0)) continue; if (O[j] === 'F') clos = true; if (!vu.has(j) && encPassable(j)){ vu.add(j); file.push(j); } } }
+    if (!ouvert && clos && vu.size >= 2) z = vu; }
+  ENC.cache.set(depart, {t:performance.now(), z}); return z; }
+/* tous les enclos de l'île (une case de départ par enclos) */
+function lesEnclos(){ const out = [], deja = new Set();
+  for (let i = 0; i < N*N; i++){ if (O[i] !== 'F') continue; for (const d of [1, -1, N, -N]){ const j = i + d; if (deja.has(j) || !encPassable(j)) continue; const z = enclosDe(j); if (z){ for (const k of z) deja.add(k); out.push({s:j, z}); } } }
+  return out; }
+function enclosProche(a){ const L = lesEnclos(); if (!L.length) return null; const [ax, ay] = [(a.px - 8)/T, (a.py - 10)/T];
+  let b = null, bd = 1e9; for (const e of L){ const [x, y] = xy(e.s), d = Math.hypot(x - ax, y - ay); if (d < bd){ bd = d; b = e; } } return b; }
+function caseLibre(z){ const L = [...z].filter(i => !O[i] || NATURE.has(O[i])); return L.length ? rpick(L) : rpick([...z]); }
+function rentreEnclos(a, e){ const i = caseLibre(e.z), [x, y] = xy(i); a.enc = e.s; a.home = i; a.px = a.tx = x*T + 8; a.py = a.ty = y*T + 10; a.pause = 1; a.fuit = false; a.rentre = false; }
+function rangerTroupeau(k){ const e = enclosProche(S.gxAni.list.find(a => a.k === k)); if (!e) return gxPop('<h2>🏡 Pas encore d’enclos</h2><p>Entoure un coin d’herbe avec des clôtures 🪵, puis reviens ranger tes bêtes.</p>');
+  let n = 0; for (const a of S.gxAni.list) if (a.k === k){ rentreEnclos(a, e); a.libreEnc = false; n++; } heartsAt(e.s); sound('pose'); save(); forceDraw = true;
+  toast(`🏡 ${n} ${ANI_INFO[k].nom}${n > 1 ? 's' : ''} dans l’enclos !`, 2000); }
+function libererTroupeau(k){ for (const a of S.gxAni.list) if (a.k === k){ a.enc = null; a.libreEnc = true; } save(); toast(`🌼 Tes ${ANI_INFO[k].nom}s se promènent à nouveau.`, 1800); }
+/* le petit menu de la ferme : quand on a déjà récolté aujourd'hui, toucher une bête l'ouvre */
+function menuFerme(a){ const inf = ANI_INFO[a.k], dedans = a.enc != null && enclosDe(a.enc);
+  gxPop(`<h2>${inf.emo} Tes ${inf.nom}s</h2><p>${dedans ? 'Bien tranquilles dans leur enclos.' : 'En balade sur l’île.'}</p>`,
+    [dedans ? ['🌼 Laisser se promener', '', () => libererTroupeau(a.k)] : ['🏡 Ranger dans l’enclos', 'ok', () => rangerTroupeau(a.k)], ['OK', '', null]]); }
+{ const _c = caresse; caresse = function(a, i){ if (FERME.has(a.k) && !a.fuit){ const A = ani(); if (A.soins[a.id] === S.jour){ heartsAt(i); return menuFerme(a); } } return _c.apply(this, arguments); }; }
+/* on reste dans l'enclos : les nouveaux venus y vont tout seuls, et personne ne passe à travers les clôtures */
+{ const _m = aniMove; aniMove = function(dt){ const A = S && S.gxAni; if (!A) return _m.apply(this, arguments);
+  const avant = new Map();
+  for (const a of A.list){ if (!FERME.has(a.k)) continue;
+    if (!a.encVu){ a.encVu = true; if (!a.libreEnc && a.enc == null){ const e = enclosProche(a); if (e) rentreEnclos(a, e); } }
+    if (a.enc == null) continue; const z = enclosDe(a.enc); if (!z) continue;   // une clôture cassée (tempête) : elles attendent qu'on la répare
+    if (!z.has(Math.round((a.py - 10)/T)*N + Math.round((a.px - 8)/T))){ rentreEnclos(a, {s:a.enc, z}); }
+    const ti = Math.round((a.ty - 10)/T)*N + Math.round((a.tx - 8)/T); if (!z.has(ti)){ const [x, y] = xy(caseLibre(z)); a.tx = x*T + 8; a.ty = y*T + 10; }
+    avant.set(a, [a.px, a.py, z]); }
+  const r = _m.apply(this, arguments);
+  for (const [a, [px, py, z]] of avant){ const i = Math.round((a.py - 10)/T)*N + Math.round((a.px - 8)/T); if (!z.has(i)){ a.px = px; a.py = py; const [x, y] = xy(caseLibre(z)); a.tx = x*T + 8; a.ty = y*T + 10; a.pause = 0.5; } }
+  return r; }; }
+
+window.gxDebug = {FA, enclosDe, lesEnclos, rangerTroupeau, menuFerme, JEU_PLONGEE, vieuxPortPlace, plonge, barqueRepare, kofiEtabli, etabliRepare, tomasMaisonTick, bulleRue, AG, animalSous, versMonde, SON, aniDraw, openFleur, openRace, startRace, openCanoe, openVerre, openGrenier, mgOuvre, JEU_LANT, openLanternes, JEU_CIEL, JEU_MAREE, JEU_CERF, MG, lanceJeu, openVoyage, visiteurTick, suiveurId, mesAnimaux, demolirRuine, TX, txChoix, boutCheck, passerTemps, kofiEtabli, gxPop, fete, planFete, chezSoi, dehors, dedans, RG, MISSIONS, mis, missionsTick, ouvreCarnet, prendrePhoto, photoPortrait, photoAnimal, photos, enqueteHTML, barqueTomas, compNaissance, menuAnimal, openPerso, openVerre, VR, PC, comp, FX, cadeauCompagnon, toquer, discuter, phraseDe, choixPhare, commencePlace, placeAuto, poseChantier, jobTick, chatTick, maisonIle, ILO, QPERS, grands, ouvreChantier, livrer, openGrand, openBat, openHabitants, openBoutique, openProduits, achete, vendre, prods, vets, porter, offrirA, cmds, livrerCmd, nouvelleCmd, questsTick, iloTick, passerEtape, donnerEtape, arriveePerso, trouveTick, placeGrand, ani, animauxTick, aniAt, caresse, naitre, openLanternes, ln, fete, planFete, feteTick, feteMatin, enFete, openAlbum, planteTick, cueillir, tempete, tempeteTick, reparer, alb, PLANTES, COQS, openRang, rangTick, rg, rst, defisTick, noelTick, dst, stats, openFleur, openGrenier, ruinesTick, fl, gr, finMystere, croixTick, creuser, archMatin, openCanoe, cn, openRace, race, startRace, openBroc, openVillage, PALIERS, palierTick, findClue, towerTap, addBrume, sow, ITEM};
 })();
 
 /* ---------- le démarrage : la page d'accueil, puis l'île ---------- */
