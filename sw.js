@@ -1,5 +1,5 @@
 // ilomer : fonctionne hors ligne (réseau d'abord avec délai court, sinon cache)
-const CACHE = 'ilomer-v82';
+const CACHE = 'ilomer-v93';
 const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
