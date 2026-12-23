@@ -7285,7 +7285,9 @@ function openReglages(){
     const l = el('label', 'gm-note', nom), r = document.createElement('input'); r.type = 'range'; r.min = 0; r.max = 1; r.step = 0.05; r.value = ui[cle] ?? def; r.style.width = '100%';
     r.oninput = () => { ui[cle] = +r.value; saveUi(); try { sonVolumes(); } catch(e){} }; r.onchange = () => { if (cle === 'sonFx') sound('ramasse'); };
     l.style.display = 'block'; l.style.marginTop = '6px'; g7.append(l, r); }
-  g7.append(el('p', 'gm-note', 'Le son démarre au premier toucher. Le bouton silencieux de l’iPhone le coupe : avec des écouteurs, c’est encore mieux 🎧')); pg.append(g7);
+  const sil = el('button', 'gm-btn', (ui.sonSilence ?? true) ? '🔔 Son même en mode silencieux : oui' : '🔕 Son même en mode silencieux : non'); sil.type = 'button';
+  sil.onclick = () => { ui.sonSilence = !(ui.sonSilence ?? true); saveUi(); sil.textContent = ui.sonSilence ? '🔔 Son même en mode silencieux : oui' : '🔕 Son même en mode silencieux : non'; try { sonSession(); sound('ramasse'); } catch(e){} };
+  sil.style.marginTop = '10px'; g7.append(sil, el('p', 'gm-note', 'Oui : le jeu joue même si ton iPhone est en silencieux (et met en pause ta musique). Non : il se mélange à ta musique, mais se tait en silencieux.')); pg.append(g7);
   // économie de batterie
   pg.append(el('div', 'gm-lab', 'Économie de batterie'));
   const g6 = el('div', 'gm-grp'), eco = el('button', 'gm-btn', ui.eco ? '🔋 Activée' : '🔋 Désactivée'); eco.type = 'button';
@@ -8066,7 +8068,7 @@ function gxPop(html, btns){
 }
 function gxSheet(html){ el('gxSheetC').innerHTML = html; el('gxSheet').hidden = false; el('gxSheetC').scrollTop = 0; }
 function gxClose(){ el('gxSheet').hidden = true; }
-el('gxSheetX').onclick = gxClose;
+el('gxSheetX').onclick = gxClose; el('gxSheetX').addEventListener('pointerup', e => { e.preventDefault(); gxClose(); });
 el('gxSheet').addEventListener('pointerdown', e => { if (e.target.id === 'gxSheet') gxClose(); });
 
 /* ---------- le mystère : quatre signes, une vieille porte ---------- */
@@ -8218,33 +8220,33 @@ const PALIERS = [
    txt:'Pas mal, ta cabane ! Moi c’est Kofi, je suis charpentier. Viens, je vais t’apprendre à faire une vraie maison. Construis-en une, et je m’installe dedans !', fn:() => { S.villAt = Date.now() + 6*60000; if (!(S.vill && S.vill.kofi)) try { arriveePerso('kofi'); } catch(e){ console.warn(e); } }},
   {nom:'Le port', ok:() => maisonsIle() >= 1, need:'1 maison', tools:['q', 'B', 'N', 'ɘ', '#'], who:'job',
    txt:'Avec un quai, les bateaux pourront accoster. Et au bout de n’importe quel quai, tu peux pêcher au filet !', fn:() => { S.gxPeche = true; pecheSt().on = true; }},
-  {nom:'Gaspard', ok:() => maisonsIle() >= 2 && bonheur() >= 2, need:'2 maisons · ☀️ 2', tools:['l', 'î'], who:'job',
+  {nom:'Gaspard', ok:() => maisonsIle() >= 2 && bonheur() >= 4 && G.includes('q'), need:'2 maisons · ☀️ 4 · un quai', tools:['l', 'î'], who:'job',
    txt:'J’ai aperçu une voile au large : c’est Gaspard, le marchand des mers ! Il fera escale à ton quai toutes les 3 marées. Garde tes coquillages 🐚. Et chaque jour, de petits défis t’attendent dans ton carnet 📖.', fn:() => { if (!S.done.includes('gaspard')){ S.done.push('gaspard'); gasp().n = 2; } }},
-  {nom:'L’îlot', ok:() => maisonsIle() >= 3 && bonheur() >= 3, need:'3 maisons · ☀️ 3', tools:['f', '~', 'ˬ', '˭'], isle:'ilot', who:'job',
+  {nom:'L’îlot', ok:() => maisonsIle() >= 3 && bonheur() >= 6, need:'3 maisons · ☀️ 6', tools:['f', '~', 'ˬ', '˭'], isle:'ilot', who:'job',
    txt:'La brume se retire sur un petit îlot, au nord-ouest. Il me semble qu’un pêcheur vivait là, autrefois…'},
-  {nom:'Le club de voile', ok:() => maisonsIle() >= 3 && bonheur() >= 4, need:'3 maisons · ☀️ 4', tools:['ʀ'], who:'job',
+  {nom:'Le club de voile', ok:() => maisonsIle() >= 3 && bonheur() >= 8, need:'3 maisons · ☀️ 8', tools:['ʀ'], who:'job',
    txt:'Le vent est bon, cette saison. Construis le club de voile près de l’eau : des courses de voiliers contre tes habitants !'},
-  {nom:'La carrière', ok:() => maisonsIle() >= 4 && bonheur() >= 5, need:'4 maisons · ☀️ 5', tools:['n', 'Ƀ', 'Ț', '*', '!', 'Ʃ'], isle:'carriere', who:'job',
+  {nom:'La carrière', ok:() => maisonsIle() >= 4 && bonheur() >= 10, need:'4 maisons · ☀️ 10', tools:['n', 'Ƀ', 'Ț', '*', '!', 'Ʃ'], isle:'carriere', who:'job',
    txt:'Une île de pierres et d’argile apparaît à l’ouest. Construis un pont ou un quai pour y aller !', fn:() => sow('lune', 'carriere')},
-  {nom:'La brocante', ok:() => maisonsIle() >= 4 && bonheur() >= 6, need:'4 maisons · ☀️ 6', tools:['ɞ'], who:'job',
+  {nom:'La brocante', ok:() => maisonsIle() >= 4 && bonheur() >= 13, need:'4 maisons · ☀️ 13', tools:['ɞ'], who:'job',
    txt:'La brocante ouvre : fusionne de vieux objets, livre des commandes, et décore ton île avec tes trouvailles.'},
-  {nom:'Les champs', ok:() => maisonsIle() >= 5 && bonheur() >= 8, need:'5 maisons · ☀️ 8', tools:['k', 'F', 'm', 'Ç', 'v', 'o', 'Ƥ', '&'], isle:'champs', who:'job',
+  {nom:'Les champs', ok:() => maisonsIle() >= 5 && bonheur() >= 16, need:'5 maisons · ☀️ 16', tools:['k', 'F', 'm', 'Ç', 'v', 'o', 'Ƥ', '&'], isle:'champs', who:'job',
    txt:'Une grande plaine, à l’est : de quoi semer du blé, monter des clôtures, bâtir une grange et un moulin.', fn:() => sow('etoile', 'champs')},
-  {nom:'L’abri à canoës', ok:() => maisonsIle() >= 5 && bonheur() >= 11, need:'5 maisons · ☀️ 11', tools:['˿'], who:'job',
+  {nom:'L’abri à canoës', ok:() => maisonsIle() >= 5 && bonheur() >= 20, need:'5 maisons · ☀️ 20', tools:['˿'], who:'job',
    txt:'Construis tes propres canoës : choisir le bois, assembler, poncer, peindre. Ton plus beau te servira aux courses !'},
-  {nom:'Le fleuriste', ok:() => maisonsIle() >= 6 && bonheur() >= 14, need:'6 maisons · ☀️ 14', tools:['ʄ', 'Q'], who:'job',
+  {nom:'Le fleuriste', ok:() => maisonsIle() >= 6 && bonheur() >= 24, need:'6 maisons · ☀️ 24', tools:['ʄ', 'Q'], who:'job',
    txt:'Le fleuriste ouvre : compose des bouquets pour tes habitants.'},
-  {nom:'L’île aux pins', ok:() => maisonsIle() >= 7 && bonheur() >= 16, need:'7 maisons · ☀️ 16', tools:['Ś', '£'], isle:'pins', who:'job',
+  {nom:'L’île aux pins', ok:() => maisonsIle() >= 7 && bonheur() >= 28, need:'7 maisons · ☀️ 28', tools:['Ś', '£'], isle:'pins', who:'job',
    txt:'L’île aux pins se montre au nord-est : une scierie y doublerait le bois de tes bûcherons. Et… quelque chose bouge dans la brume, au nord-ouest. Je n’aime pas ça.', fn:() => addBrume(false)},
-  {nom:'Le grenier', ok:() => maisonsIle() >= 8 && bonheur() >= 18, need:'8 maisons · ☀️ 18', tools:['ɕ'], who:'job',
+  {nom:'Le grenier', ok:() => maisonsIle() >= 8 && bonheur() >= 32, need:'8 maisons · ☀️ 32', tools:['ɕ'], who:'job',
    txt:'Une maison avec un grand grenier à ranger chaque jour. Et sur chaque île, une vieille maison abandonnée attend qu’on fouille la sienne.'},
-  {nom:'Les jardins', ok:() => maisonsIle() >= 9 && bonheur() >= 21, need:'9 maisons · ☀️ 21', tools:['a', 'ê', 'y', 'À', 'D', 'M', 'H', 'u', '±', 'w'], isle:'jardins', who:'job',
+  {nom:'Les jardins', ok:() => maisonsIle() >= 9 && bonheur() >= 36, need:'9 maisons · ☀️ 36', tools:['a', 'ê', 'y', 'À', 'D', 'M', 'H', 'u', '±', 'w'], isle:'jardins', who:'job',
    txt:'Les jardins, au sud : chapelle, serre, ruches, hortensias… Et au nord-ouest, la brume se dissipe enfin. La vieille tour… Je ne pensais pas la revoir un jour.', fn:() => addBrume(true)},
-  {nom:'Le bourg', ok:() => maisonsIle() >= 10 && bonheur() >= 23, need:'10 maisons · ☀️ 23', tools:['p', 'K', '9', 'O', 'Ƒ', 'è', 'S', 'e', 'µ', '¶'], isle:'forges', who:'job',
+  {nom:'Le bourg', ok:() => maisonsIle() >= 10 && bonheur() >= 40, need:'10 maisons · ☀️ 40', tools:['p', 'K', '9', 'O', 'Ƒ', 'è', 'S', 'e', 'µ', '¶'], isle:'forges', who:'job',
    txt:'Ton village devient un vrai bourg : des pavés, une crêperie, un marché, un kiosque, une poste… Et l’île des forges, au sud-ouest.'},
-  {nom:'Le port de plaisance', ok:() => maisonsIle() >= 13 && bonheur() >= 27, need:'13 maisons · ☀️ 27', tools:['Ɔ', 'Ʀ', 'Ƭ', 'ǀ', 'ǁ'], isle:'vieuxphare', who:'job',
+  {nom:'Le port de plaisance', ok:() => maisonsIle() >= 13 && bonheur() >= 46, need:'13 maisons · ☀️ 46', tools:['Ɔ', 'Ʀ', 'Ƭ', 'ǀ', 'ǁ'], isle:'vieuxphare', who:'job',
    txt:'Des voiles partout ! Une voilerie, des cabines de bain, un observatoire, les feux du port… Et l’île du vieux phare, au sud-est. Mon vieux phare…'},
-  {nom:'La perle des îles', ok:() => maisonsIle() >= 16 && bonheur() >= 32, need:'16 maisons · ☀️ 32', tools:['j', 'd', 'ɧ', 'ˢ', 'ǅ'], isle:'rocher', who:'job',
+  {nom:'La perle des îles', ok:() => maisonsIle() >= 16 && bonheur() >= 54, need:'16 maisons · ☀️ 54', tools:['j', 'd', 'ɧ', 'ˢ', 'ǅ'], isle:'rocher', who:'job',
    txt:'Le rocher, au sud. Un manège, une montgolfière, un belvédère… On parle de ton archipel jusque sur le continent. Tu peux être {fiere}.'}
 ];
 /* les parties commencées avec l'ancien découpage : on recale sur le nouveau, sans rien reprendre */
@@ -11303,11 +11305,12 @@ function debutCompagnon(){
     if (at != null){ S.gxBout = {at}; a.tx = (at % N)*T + 8; a.ty = ((at/N)|0)*T + 10; a.pause = 0; toast(`${a.k === 'chat' ? '🐈' : '🐕'} ${a.nom} renifle quelque chose sur la plage… Une bouteille !`, 3500); } save(); }
   if (!c.tresor && t > 200000){ c.tresor = true; save(); cadeauCompagnon(a); }
 }
-/* Gaspard passe en coup de vent, très tôt, même sans quai */
-{ const _s = gaspSpot; gaspSpot = function(){ const r = _s(); if (r != null || S.gxGasp0Fait) return r;
-  const land = mainLandSet(), c = []; for (let i = 0; i < N*N; i++) if (G[i] === 'w' && !O[i] && near4(i, j => land[j] && G[j] === 's') && !fogAt(i % N, (i/N)|0)) c.push(i); return c.length ? rpick(c) : null; }; }
+/* Gaspard passe une première fois dès que tu as un quai (pas avant : son voilier a besoin d'accoster),
+   et jamais en même temps qu'un nouvel arrivant comme Kofi */
 function gaspardTot(){
+  if (S.met.includes('kofi') && !S.gxKofiVu){ S.gxKofiVu = Date.now(); save(); }
   if (S.gxGasp0Fait || !S.met.includes('job') || !S.gxT0 || Date.now() - S.gxT0 < 180000 || D.querySelectorAll('.gx-ov:not([hidden])').length) return;
+  if ((S.gxKofiVu && Date.now() - S.gxKofiVu < 240000) || (ILO.pop && ILO.pop.length) || Date.now() - (S.gxPalAt || 0) < 90000) return;
   const g = gasp(); if (g.at != null && O[g.at] === 'Ȝ'){ S.gxGasp0Fait = true; return; }
   if (gaspDock()){ S.gxGasp0Fait = true; save(); ILO.pop.push(`<img class="gx-pp" src="${portrait('job')}"><p class="gx-sm">Job</p><h2>⛵ Une voile !</h2><p>« Tiens, Gaspard, le marchand des mers ! Il ne reste pas longtemps : va vite voir ce qu’il a dans sa cale. Touche son bateau ✋. »</p>`); }
 }
@@ -12102,7 +12105,8 @@ window.mgTrame = trame; window.sonVolumes = () => sonVolumes(); window.mgPx = mg
 const SON = {ac:null};
 const volAmb = () => { try { return ui.sonAmb ?? 0.6; } catch(e){ return 0.6; } }, volFx = () => { try { return ui.sonFx ?? 0.7; } catch(e){ return 0.7; } };
 function sonInit(){
-  if (SON.ac) { if (SON.ac.state === 'suspended') SON.ac.resume(); return; }
+  sonSession();
+  if (SON.ac) { if (SON.ac.state !== 'running') SON.ac.resume().catch(() => {}); return; }
   const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
   const ac = SON.ac = new AC(), maitre = ac.createGain(); maitre.gain.value = 0.9; maitre.connect(ac.destination);
   SON.amb = ac.createGain(); SON.amb.connect(maitre); SON.fx = ac.createGain(); SON.fx.connect(maitre); sonVolumes();
@@ -12111,10 +12115,23 @@ function sonInit(){
   const nappe = (type, f, q) => { const s = ac.createBufferSource(); s.buffer = buf; s.loop = true; s.playbackRate.value = 0.8 + Math.random()*0.4; const fi = ac.createBiquadFilter(); fi.type = type; fi.frequency.value = f; fi.Q.value = q; const g = ac.createGain(); g.gain.value = 0; s.connect(fi); fi.connect(g); g.connect(SON.amb); s.start(); return {g, fi}; };
   SON.vagues = nappe('lowpass', 520, 0.6); SON.vent = nappe('bandpass', 700, 0.8); SON.pluie = nappe('highpass', 2600, 0.5);
   SON.t = 0;
+  try { const b1 = ac.createBuffer(1, 1, 22050), s1 = ac.createBufferSource(); s1.buffer = b1; s1.connect(ac.destination); s1.start(0); } catch(e){}   // débloque l'iPhone
+  if (ac.state !== 'running') ac.resume().catch(() => {});
 }
+/* Sur iPhone, le bouton silencieux coupe les sons du jeu. Si l'option est activée, on passe en mode « lecture » pour jouer quand même
+   (ça met en pause la musique d'une autre appli, comme une vidéo) ; sinon on reste discret et on se mélange à ta musique. */
+const SILENCE_WAV = 'data:audio/wav;base64,UklGRmQGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YUAGAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA';
+function sonMalgreSilence(){ try { return ui.sonSilence ?? true; } catch(e){ return true; } }
+function sonSession(){
+  const fort = sonMalgreSilence() && (volAmb() > 0 || volFx() > 0);
+  try { if (navigator.audioSession) navigator.audioSession.type = fort ? 'playback' : 'ambient'; } catch(e){}
+  try { if (fort){ if (!SON.tag){ const a = SON.tag = new Audio(SILENCE_WAV); a.loop = true; a.setAttribute('playsinline', ''); a.volume = 0.01; } if (SON.tag.paused) SON.tag.play().catch(() => {}); }
+        else if (SON.tag && !SON.tag.paused) SON.tag.pause(); } catch(e){}
+}
+window.sonSession = sonSession;
 function sonVolumes(){ if (!SON.ac) return; SON.amb.gain.value = volAmb()*0.9; SON.fx.gain.value = volFx(); }
-['pointerdown', 'touchend', 'keydown'].forEach(ev => addEventListener(ev, () => { try { sonInit(); } catch(e){} }, {passive:true}));
-D.addEventListener('visibilitychange', () => { if (!SON.ac) return; if (D.hidden) SON.ac.suspend(); else SON.ac.resume(); });
+['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'].forEach(ev => addEventListener(ev, () => { try { sonInit(); } catch(e){} }, {passive:true, capture:true}));
+D.addEventListener('visibilitychange', () => { if (!SON.ac) return; if (D.hidden){ SON.ac.suspend().catch(() => {}); try { SON.tag && SON.tag.pause(); } catch(e){} } else SON.ac.resume().catch(() => {}); });
 /* un petit son : une note qui s'éteint, ou un souffle de bruit filtré */
 function bip(f, dur, {type = 'sine', vol = 0.2, glisse = 0, bus = 'fx', at = 0, attaque = 0.005} = {}){ const ac = SON.ac; if (!ac) return; const t = ac.currentTime + at;
   const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (glisse) o.frequency.exponentialRampToValueAtTime(Math.max(30, f + glisse), t + dur);
@@ -12274,11 +12291,11 @@ function faune(){
   const h = heure(), pluie = weather === 'pluie' || weather === 'tempete', eco = ecoOn() ? 0.5 : 1, hiver = season === 'hiver', L = FA.list, nb = k => L.filter(f => f.k === k).length;
   // de nouveaux venus, de temps en temps
   FA.t -= dt; if (FA.t <= 0){ FA.t = 0.7;
-    if (!pluie && !hiver && h >= 7 && h < 19 && nb('pap') < 5*eco){ const i = faCase(i => FLEURS_O.has(O[i])) ; const j = i >= 0 ? i : (Math.random() < 0.3 ? faCase(i => G[i] === 'g' && !O[i]) : -1);
+    if (!pluie && !hiver && h >= 7 && h < 19 && nb('pap') < 3*eco && Math.random() < 0.3){ const i = faCase(i => FLEURS_O.has(O[i])) ; const j = i >= 0 ? i : (Math.random() < 0.3 ? faCase(i => G[i] === 'g' && !O[i]) : -1);
       if (j >= 0){ const [x, y] = xy(j); L.push({k:'pap', x:x*T + 8, y:y*T + 4, cx:x*T + 8, cy:y*T + 4, ph:Math.random()*6, c:rpick(['#f4efe6', '#f2c14e', '#7ab0e8', '#e8913a', '#e58fb0']), vie:12 + Math.random()*10}); } }
-    if (!pluie && h >= 6 && h < 20 && nb('mou') < 3*eco && Math.random() < 0.25){ const i = faCase(i => G[i] === 's' && !O[i] && near8(i, j => G[j] === 'w')); if (i >= 0){ const [x, y] = xy(i); L.push({k:'mou', x:x*T + 8, y:y*T + 10, vol:false, ph:Math.random()*6, vie:40, dir:Math.random() < .5 ? 1 : -1}); } }
+    if (!pluie && h >= 6 && h < 20 && nb('mou') < Math.max(1, 2*eco) && Math.random() < 0.12){ const i = faCase(i => G[i] === 's' && !O[i] && near8(i, j => G[j] === 'w')); if (i >= 0){ const [x, y] = xy(i); L.push({k:'mou', x:x*T + 8, y:y*T + 10, vol:false, ph:Math.random()*6, vie:32, dir:Math.random() < .5 ? 1 : -1}); } }
     if ((FA.pf -= 0.7) <= 0){ FA.pf = 3 + Math.random()*5; const i = faCase(i => G[i] === 'w' && near8(i, j => G[j] === 'w')); if (i >= 0){ const [x, y] = xy(i); L.push({k:'poi', x:x*T + 8, y:y*T + 8, t:0, vie:1.6, dir:Math.random() < .5 ? 1 : -1}); } }
-    if (!pluie && !hiver && (h >= 20 || h < 5) && nb('luc') < 10*eco){ const i = faCase(i => G[i] === 'g' && !O[i]); if (i >= 0){ const [x, y] = xy(i); L.push({k:'luc', x:x*T + Math.random()*16, y:y*T + Math.random()*12, ph:Math.random()*6, vie:6 + Math.random()*6}); } }
+    if (!pluie && !hiver && (h >= 20 || h < 5) && nb('luc') < Math.max(1, 4*eco) && Math.random() < 0.4){ const i = faCase(i => G[i] === 'g' && !O[i]); if (i >= 0){ const [x, y] = xy(i); L.push({k:'luc', x:x*T + Math.random()*16, y:y*T + Math.random()*12, ph:Math.random()*6, vie:6 + Math.random()*6}); } }
     if ((FA.ec -= 0.7) <= 0 && !pluie && h >= 7 && h < 18){ FA.ec = 20 + Math.random()*20; const i = faCase(i => inIsle(i, 'pins') && G[i] !== 'w' && !O[i]); if (i >= 0){ const [x, y] = xy(i), d = Math.random() < .5 ? 1 : -1; L.push({k:'ecu', x:x*T + 8 - d*30, y:y*T + 10, dir:d, vie:3.2, stop:1.2 + Math.random()}); } }
     if (pluie && nb('gre') < 3*eco){ let i = faCase(i => G[i] === 'g' && !O[i] && near8(i, j => G[j] === 'w' || G[j] === 's')); if (i < 0) i = faCase(i => G[i] === 'g' && !O[i]); if (i >= 0){ const [x, y] = xy(i); L.push({k:'gre', x:x*T + 8, y:y*T + 10, saut:0, ph:Math.random()*3, vie:15}); } } }
   // tout ce petit monde bouge
