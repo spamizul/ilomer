@@ -10054,8 +10054,8 @@ function questsTick(){
   const Q = ILO.q, P = palierN();
   // une arrivée à la fois, avec un peu d'air entre deux
   const enCours = Object.values(Q.p).some(s_ => !s_.fini);
-  if (Date.now() - (S.gxPalAt || 0) < 150000) return;   // un chapitre vient d'arriver : le prochain habitant attend un peu
-  if (enCours ? Date.now() - (Q.last || 0) > 1200000 : (Date.now() - (Q.finAt || 0) > 300000 && Date.now() - (Q.last || 0) > 300000)){
+  // (un chapitre vient d'arriver : le prochain habitant attend un peu ; les quêtes en cours, elles, continuent)
+  if (Date.now() - (S.gxPalAt || 0) >= 150000 && (enCours ? Date.now() - (Q.last || 0) > 1200000 : (Date.now() - (Q.finAt || 0) > 300000 && Date.now() - (Q.last || 0) > 300000))){
     for (const [who, d] of Object.entries(QPERS)) if (P >= d.P && !Q.p[who] && !(S.vill && S.vill[who])){ if (arriveePerso(who)){ Q.last = Date.now(); break; } }
   }
   for (const [who, st] of Object.entries(Q.p)){ if (st.fini) continue; const s = QPERS[who].steps[st.step]; if (!s){ st.fini = true; continue; }
