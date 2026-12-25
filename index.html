@@ -13304,7 +13304,8 @@ const hmCaisse = (c) => hmSpr('cai' + c, 14, 14, ({P}) => { P(0, 0, 42, 42, c); 
   P(0, 0, 42, 3, 'rgba(60,30,10,.55)'); P(0, 39, 42, 3, 'rgba(60,30,10,.55)'); P(0, 0, 3, 42, 'rgba(60,30,10,.5)'); P(39, 0, 3, 42, 'rgba(60,30,10,.5)');
   for (const [a, b] of [[4, 4], [35, 4], [4, 35], [35, 35]]) P(a, b, 3, 3, '#3a2a1c'); P(6, 6, 30, 30, 'rgba(0,0,0,0)'); }, true);
 const JEU_CAISSE = {
-  setup(M){ const W = M.LW; M.cw = 10; M.ch = 18; M.cs = Math.floor(Math.min((W - 16)/10, (M.LH - 84)/18)); M.gx = Math.round((W - M.cs*10)/2); M.gy = M.LH - 14 - M.cs*18;
+  setup(M){ const W = M.LW; M.cw = 10; M.ch = 18; M.cs = Math.floor(Math.min((W - 16)/10, (M.LH - 120)/18)); M.gx = Math.round((W - M.cs*10)/2); M.gy = M.LH - 46 - M.cs*18;
+    const bw = 38, bg = (W - 4*bw)/5; M.btns = ['g', 'r', 'b', 'd'].map((k, i) => ({k, x:bg + i*(bw + bg), y:M.LH - 36, w:bw, h:26})); M.hold = null; M.doux = false;
     M.g = Array.from({length:18}, () => Array(10).fill(null)); M.pts = 0; M.lignes = 0; M.chute = 0; M.vit = 0.75; M.flash = []; M.suiv = this.tire(); this.nouvelle(M); },
   tire(){ const k = (Math.random()*7)|0; return {k, c:CP_C[k], b:CP_P[k].map(p => p.slice())}; },
   nouvelle(M){ M.p = M.suiv; M.suiv = this.tire(); M.px = 3; M.py = 0; if (!this.libre(M, M.p.b, M.px, M.py)){ M.perdu = true; sjFin('caisse', M.pts); } },
@@ -13330,15 +13331,24 @@ const JEU_CAISSE = {
     // la pièce suivante, et la grue
     const nx = M.LW - 40, ny = 34; x.fillStyle = 'rgba(20,12,8,.6)'; x.fillRect(nx - 2, ny - 2, 38, 26); sjTxt(x, 'Ensuite', nx + 17, ny + 6, 5.5, '#f2e3c4'); for (const [a, c] of M.suiv.b) x.drawImage(hmCaisse(M.suiv.c), nx + 6 + a*6, ny + 9 + c*6, 6, 6);
     sjTxt(x, `${M.pts}`, 24, ny + 14, 11, '#ffe9a8', 'left', 'Fraunces,serif'); sjTxt(x, `${M.lignes} ligne${M.lignes > 1 ? 's' : ''}`, 24, ny + 22, 5.5, '#f2e3c4', 'left');
+    for (const b of M.btns){ const on = M.hold && M.hold.k === b.k; x.fillStyle = on ? '#c8965a' : '#a8784a'; x.beginPath(); x.roundRect(b.x, b.y + (on ? 1 : 0), b.w, b.h, 6); x.fill(); x.fillStyle = '#d8a868'; x.fillRect(b.x + 3, b.y + (on ? 1 : 0), b.w - 6, 2/3); if (!on){ x.fillStyle = '#5a3a24'; x.fillRect(b.x + 3, b.y + b.h, b.w - 6, 1); }
+      sjTxt(x, {g:'◀', r:'⟳', b:'▼', d:'▶'}[b.k], b.x + b.w/2, b.y + 17 + (on ? 1 : 0), 12, '#fffaf0'); }
     el('gxMgS').textContent = `📦 ${M.pts}`; },
-  step(M, dt){ if (M.perdu) return; M.chute += dt; const v = M.vite ? 0.03 : M.vit; while (M.chute >= v){ M.chute -= v; if (this.libre(M, M.p.b, M.px, M.py + 1)) M.py++; else { M.vite = false; this.pose(M); return; } } },
-  down(M, X, Y){ M.d0 = [X, Y]; M.dx0 = M.px; M.glisse = false; M.td = M.t; },
-  move(M, X, Y){ if (!M.d0 || M.perdu) return; const dx = X - M.d0[0], dy = Y - M.d0[1]; if (Math.abs(dx) > 4 || Math.abs(dy) > 4) M.glisse = true;
+  bouge(M, d){ if (this.libre(M, M.p.b, M.px + d, M.py)){ M.px += d; try { sound('clic'); } catch(e){} } },
+  action(M, k){ if (M.perdu || !M.p) return; if (k === 'g') this.bouge(M, -1); else if (k === 'd') this.bouge(M, 1); else if (k === 'r') this.tourne(M); else if (k === 'b') M.doux = true; },
+  step(M, dt){ if (M.perdu) return; if (M.hold && (M.hold.k === 'g' || M.hold.k === 'd')){ M.hold.t += dt; while (M.hold.t > 0.22){ M.hold.t -= 0.07; this.bouge(M, M.hold.k === 'g' ? -1 : 1); } }
+    M.chute += dt; const v = M.vite ? 0.03 : M.doux ? 0.045 : M.vit; while (M.chute >= v){ M.chute -= v; if (this.libre(M, M.p.b, M.px, M.py + 1)) M.py++; else { M.vite = false; this.pose(M); return; } } },
+  down(M, X, Y){ const b = M.btns.find(b => sjDans(X, Y, {x:b.x - 3, y:b.y - 4, w:b.w + 6, h:b.h + 8})); if (b){ M.hold = {k:b.k, t:0}; this.action(M, b.k); M.d0 = null; return; } M.d0 = [X, Y]; M.dx0 = M.px; M.glisse = false; M.td = M.t; },
+  move(M, X, Y){ if (M.hold || !M.d0 || M.perdu) return; const dx = X - M.d0[0], dy = Y - M.d0[1]; if (Math.abs(dx) > 4 || Math.abs(dy) > 4) M.glisse = true;
     if (dy > 26 && dy > Math.abs(dx)*1.4 && M.t - M.td < 0.4){ M.vite = true; M.d0 = null; return; }
     const cible = M.dx0 + Math.round(dx/(M.cs*0.9)); while (M.px < cible && this.libre(M, M.p.b, M.px + 1, M.py)) M.px++; while (M.px > cible && this.libre(M, M.p.b, M.px - 1, M.py)) M.px--; },
-  up(M){ if (M.d0 && !M.glisse && !M.perdu) this.tourne(M); M.d0 = null; }
+  up(M){ if (M.hold){ if (M.hold.k === 'b') M.doux = false; M.hold = null; return; } if (M.d0 && !M.glisse && !M.perdu) this.tourne(M); M.d0 = null; }
 };
-SJ.push({id:'caisse', nom:'Les caisses du port', ico:'📦', unite:'points', seuils:[60, 200, 400], jeu:JEU_CAISSE, aide:'Range les caisses dans la cale du bateau ! Glisse à gauche ou à droite pour bouger, touche pour tourner, glisse vite vers le bas pour lâcher. Une ligne pleine part avec la grue.'});
+/* sur ordinateur : les flèches pour bouger, la flèche du haut pour tourner, espace pour lâcher */
+addEventListener('keydown', e => { if (!MG.open || MG.jeu !== JEU_CAISSE || !MG.joue || MG.fini) return; const M = MG, J = JEU_CAISSE, k = e.key;
+  if (k === 'ArrowLeft') J.action(M, 'g'); else if (k === 'ArrowRight') J.action(M, 'd'); else if (k === 'ArrowUp') { if (!e.repeat) J.action(M, 'r'); } else if (k === 'ArrowDown') M.doux = true; else if (k === ' ') { if (!e.repeat && !M.perdu) M.vite = true; } else return; e.preventDefault(); });
+addEventListener('keyup', e => { if (MG.open && MG.jeu === JEU_CAISSE && e.key === 'ArrowDown') MG.doux = false; });
+SJ.push({id:'caisse', nom:'Les caisses du port', ico:'📦', unite:'points', seuils:[60, 200, 400], jeu:JEU_CAISSE, aide:'Range les caisses dans la cale du bateau ! Utilise les boutons ◀ ⟳ ▼ ▶ (ou glisse à gauche et à droite, touche pour tourner, glisse vite vers le bas pour lâcher). Sur ordinateur : les flèches et la barre d’espace. Une ligne pleine part avec la grue.'});
 
 /* ================== 🐟 LE TRI DE LA PÊCHE ================== */
 const TP_F = [['sardine', '#9ab8d0'], ['maquereau', '#4a8a8a'], ['dorade', '#e8b048']];
@@ -13495,6 +13505,296 @@ const JEU_CITRON = {
 };
 SJ.push({id:'citron', nom:'Citronnade express', ico:'🍋', unite:'verres', seuils:[8, 16, 26], jeu:JEU_CITRON, aide:'La file s’allonge devant ton stand ! Regarde ce que veut le premier client, compose son verre, puis touche « Servir ». Si quelqu’un attend trop longtemps, il repart (un cœur en moins).'});
 
+/* ================== 📖 LES HISTOIRES DES HABITANTS ==================
+   Chaque habitant a sa petite histoire, en trois moments. Le premier vient quand on devient copains (2 🌼),
+   le deuxième amis (3 🌼), le dernier proches (4 🌼). Un moment : ce qu'on se dit, ce qu'il faut faire, et la fin.
+   Ce qu'il faut faire : give (apporter), visite (aller voir quelqu'un d'autre), nuit (revenir le soir), matin (revenir à l'aube), ok (une condition). */
+const HAB = {
+  job:[
+    {t:'La lettre qui ne part jamais', dit:'Depuis quarante ans, j’écris à l’ancien gardien du phare de la pointe. Cette fois, j’aimerais lui envoyer un vrai cadeau. Il adore la soupe de poisson…', txt:'Apporter 3 🐟 à Job', give:{poisson:3},
+     fin:'Je lui ai parlé de toi, dans la lettre. Je crois que c’est la première vraie nouvelle que je lui donne en quarante ans.'},
+    {t:'La nuit des bateaux', dit:'Chaque nuit, je compte les bateaux au large. Ce soir, tu montes avec moi ? Il paraît que ça porte chance d’être deux.', txt:'Retrouver Job le soir, à la nuit tombée', nuit:true,
+     fin:'Sept bateaux. Sept ! Je n’en avais pas compté autant depuis que j’étais petit. Tu portes chance, c’est sûr.'},
+    {t:'Le colis oublié', dit:'Il y a longtemps, un colis est arrivé pour moi. Je n’ai jamais osé l’ouvrir. Germaine le garde encore, je crois… Tu veux bien aller le chercher ?', txt:'Aller voir Germaine pour le colis de Job', visite:{chez:'germaine', mot:'Le colis de Job ! Il est sous mon comptoir depuis… oh là là, des années. Tiens, et dis-lui qu’il est têtu comme une mouette.'},
+     fin:'C’est le carnet de mon grand-père. Sur la dernière page, il a écrit : « Mon petit-fils gardera la lumière mieux que moi. » … Excuse-moi. J’ai une poussière dans l’œil. Merci.', souv:['📓', 'Le carnet du grand-père', 'Le vieux carnet du gardien, avec un mot pour Job sur la dernière page.']}],
+  tomas:[
+    {t:'Le séchoir à filets', dit:'Mes filets sèchent sur les rochers, et les mouettes s’assoient dessus. Il me faudrait un vrai séchoir en bois !', txt:'Apporter 4 🪵 à Tomas', give:{b:4},
+     fin:'Regarde-le, mon séchoir ! Les mouettes sont vexées. Moi, je suis ravi.'},
+    {t:'Le poisson d’or', dit:'Mon grand-père jurait qu’un poisson doré vivait autour de l’île. Rapporte-moi ta pêche, je veux vérifier qu’aucun n’est en or !', txt:'Apporter 5 🐟 à Tomas', give:{poisson:5},
+     fin:'Pas un seul en or… Mais tu sais quoi ? Mon grand-père disait aussi que le poisson d’or, c’est celui qu’on partage. Ce soir, on fait une grillade pour tout le monde.'},
+    {t:'Marinette', dit:'L’épave du vieux port… J’ai toujours pensé que c’était la barque de mon grand-père. Yuna est descendue voir. Tu peux lui demander ce qu’elle a trouvé ?', txt:'Demander à Yuna ce qu’il y a sur l’épave', visite:{chez:'yuna', mot:'Sur la coque, j’ai pu lire un nom, à moitié effacé : « Marinette ». Ça lui dira sûrement quelque chose.'},
+     fin:'Marinette… C’était le prénom de ma grand-mère. Il avait donné son nom à sa barque. Alors c’est décidé : ma barque aussi s’appellera Marinette.', souv:['⚓', 'La plaque « Marinette »', 'Le nom de la barque du grand-père de Tomas, retrouvé sous la mer.']}],
+  kofi:[
+    {t:'Le crayon perdu', dit:'Catastrophe ! Mon crayon, celui que j’ai toujours derrière l’oreille… Je l’ai perdu ce matin, en passant chez Lina.', txt:'Demander à Lina si elle a vu le crayon de Kofi', visite:{chez:'lina', mot:'Un crayon ? Oh non… Je crois qu’il est tombé dans ma pâte à brioche. Je l’ai retrouvé à la cuisson. Il sent bon, au moins ! Tiens.'},
+     fin:'Il sent la brioche, maintenant. C’est le plus beau crayon du monde. Merci !'},
+    {t:'Le fauteuil de Job', dit:'Job monte et descend son escalier toute la journée. Je voudrais lui fabriquer un fauteuil à bascule, pour regarder la mer. Il me faut du bon bois.', txt:'Apporter 6 🪵 à Kofi', give:{b:6},
+     fin:'Il a fait semblant de ne pas aimer. Puis il s’est assis, et il ne s’est plus relevé de l’après-midi. Je crois que c’est réussi.'},
+    {t:'Ce que je fabrique la nuit', dit:'Tu veux savoir pourquoi mon atelier est éclairé si tard ? Passe ce soir, je te montrerai.', txt:'Passer voir Kofi le soir', nuit:true,
+     fin:'C’est pour toi. Un petit bateau en bois, comme celui avec lequel tu es arrivé·e. J’ai gardé une planche de ta barque, le premier jour. Je savais que ça servirait.', souv:['⛵', 'Le petit bateau en bois', 'Taillé par Kofi dans une planche de ta barque.']}],
+  lina:[
+    {t:'La fougasse', dit:'Je veux essayer une nouvelle recette : la fougasse de ma mamie. Mais il me faut beaucoup de blé, elle était généreuse, mamie.', txt:'Apporter 6 🌾 à Lina', give:{w:6},
+     fin:'Elle est ratée. Complètement ratée. Mais elle a le goût de chez mamie, alors elle est parfaite.'},
+    {t:'Le premier pain', dit:'Je me lève avant le soleil, tu le sais. Viens un matin, à l’aube. Le tout premier pain de la journée, je voudrais te le donner.', txt:'Passer voir Lina à l’aube (avant 8 h)', matin:true,
+     fin:'Tiens, il est encore chaud. Le premier pain du matin, personne d’autre ne l’a jamais goûté. C’est mon petit secret… et maintenant le tien.'},
+    {t:'L’enseigne', dit:'Ma boulangerie n’a pas de nom. Ma mère avait une enseigne, sur le continent : « Chez nous ». Margaux pourrait m’en dessiner une ?', txt:'Demander une enseigne à Margaux pour Lina', visite:{chez:'margaux', mot:'Une enseigne pour Lina ? Avec un croissant dessus, et des lettres rondes, comme elle. Voilà, c’est fait. Ne lui dis pas que j’y ai passé la nuit.'},
+     fin:'« Chez Lina »… Avec un croissant. Elle a même mis un petit soleil dans le coin, parce que je me lève avant lui. Je… je vais l’accrocher tout de suite.', souv:['🥐', 'L’enseigne « Chez Lina »', 'Dessinée par Margaux, avec un croissant et un petit soleil.']}],
+  elias:[
+    {t:'Le feu de la plage', dit:'Le soir, je fais un petit feu sur la plage. Il me faudrait des pommes de pin. Elles crépitent mieux que le bois.', txt:'Apporter 5 🌰 à Elias', give:{'ǰ':5},
+     fin:'Écoute-les crépiter. C’est la seule musique que j’aime vraiment. Avec la mer.'},
+    {t:'Écouter la mer', dit:'Tu poses beaucoup de questions, toi. Viens ce soir sur la plage. On ne dira rien. On écoutera.', txt:'Retrouver Elias le soir', nuit:true,
+     fin:'… … C’était bien. Tu sais te taire. C’est rare. Reviens quand tu veux.'},
+    {t:'Celui qui ne posait pas de questions', dit:'Job t’a déjà raconté comment je suis arrivé ici ? Non ? Va lui demander. Moi, je n’arrive pas à le raconter.', txt:'Demander à Job comment Elias est arrivé', visite:{chez:'job', mot:'Elias ? Il est arrivé il y a vingt ans, en canoë, avec un sac et une carte. Il a dit : « Je cherche un endroit où on ne me posera pas de questions. » Je ne lui en ai jamais posé. Je crois que c’est pour ça qu’il est resté.'},
+     fin:'Tiens. C’est ma carte. Tous les endroits où je suis passé avant d’arriver ici. Je n’en ai plus besoin. J’ai trouvé.', souv:['🗺️', 'La carte d’Elias', 'Tous ses voyages, avant de trouver l’île.']}],
+  margaux:[
+    {t:'La maquette', dit:'Je fais une maquette de l’île. Toute l’île ! À l’échelle exacte, évidemment. Il me faut un peu de pierre pour le phare.', txt:'Apporter 4 🪨 à Margaux', give:{p:4},
+     fin:'Le phare mesure exactement onze centimètres et quatre millimètres. Il est parfait. Ne touche à rien, il y a de la colle partout.'},
+    {t:'Le nuage carré', dit:'Hier soir, j’ai vu un nuage parfaitement carré. Personne ne me croit. Viens ce soir, il reviendra peut-être !', txt:'Retrouver Margaux le soir', nuit:true,
+     fin:'Bon… il était un peu rond, ce soir. Mais regarde les étoiles : elles sont parfaitement alignées. Enfin, presque. Je les mesurerai demain.'},
+    {t:'Le plan du village', dit:'Kofi dit que j’ai dessiné quelque chose de spécial sur le grand plan du village. Il exagère toujours. Va lui demander, tu verras.', txt:'Demander à Kofi ce qu’il y a sur le plan', visite:{chez:'kofi', mot:'Sur le plan de Margaux, elle t’a dessiné·e. Toute petite, devant ta maison. Avec une légende : « La personne qui a tout commencé ». Elle a mesuré ta taille, en plus.'},
+     fin:'Bon, oui. Je t’ai dessiné·e. Tu es sur toutes les versions du plan. Tiens, garde celui-là. C’est le premier.', souv:['📐', 'Le plan du village', 'Avec une toute petite toi, devant ta maison.']}],
+  clemence:[
+    {t:'Le potager de Rose', dit:'Rose veut un potager à elle. Elle a déjà choisi le coin, les graines, et le nom de chaque carotte. Il nous manque juste… des carottes.', txt:'Apporter 3 🥕 à Clémence', give:{v:3},
+     fin:'Elle a planté les carottes à l’envers. Je n’ai rien dit. On verra bien ce qui pousse.'},
+    {t:'La lettre de la ville', dit:'J’attends une lettre importante. Germaine l’a peut-être reçue. Tu veux bien aller voir ? Moi, j’ai trop peur.', txt:'Demander à Germaine si la lettre de Clémence est arrivée', visite:{chez:'germaine', mot:'Une lettre de la ville pour Clémence, oui ! Avec un tampon officiel, très sérieux. Je n’ai pas lu. Enfin, juste l’enveloppe.'},
+     fin:'On me propose un travail, en ville. Un bon travail. … J’ai décidé de dire non. Rose a dit que si on partait, les carottes seraient tristes. Elle a raison.'},
+    {t:'La première nuit', dit:'Avant, je dormais mal. La ville, le bruit, les soucis. Viens ce soir. Je voudrais te montrer quelque chose depuis ma fenêtre.', txt:'Passer voir Clémence le soir', nuit:true,
+     fin:'Tu vois ? Le phare, les lampions, la mer. Depuis qu’on est ici, je dors comme une pierre. Tiens, c’est la bougie que j’allumais en ville. Je n’en ai plus besoin.', souv:['🕯️', 'La bougie de Clémence', 'Elle l’allumait les nuits où elle ne dormait pas.']}],
+  rose:[
+    {t:'La cabane secrète', dit:'Je construis une cabane secrète ! Personne ne doit savoir où elle est. Tu m’aides ? Il me faut du bois. Chut !', txt:'Apporter 3 🪵 à Rose, en secret', give:{b:3},
+     fin:'Elle est finie ! Elle est derrière le grand arbre. Non, pas celui-là. Bon, tu sais où elle est, mais tu ne dis rien, hein ?'},
+    {t:'Les sirènes', dit:'Tomas dit qu’il a déjà vu une sirène. Maman dit qu’il raconte des histoires. Va lui demander, toi, si c’est vrai !', txt:'Demander à Tomas s’il a vu une sirène', visite:{chez:'tomas', mot:'Une sirène ? Bien sûr ! Elle avait des cheveux pleins d’algues et elle chantait faux. … Bon, c’était peut-être Yuna. Mais ne le dis pas à Rose.'},
+     fin:'J’EN ÉTAIS SÛRE ! Les sirènes existent ! Je vais lui laisser des coquillages sur la plage, au cas où.'},
+    {t:'Le dessin', dit:'J’ai fait un dessin pour toi. Mais il faut venir très tôt demain matin, avant que maman se réveille, parce que c’est une surprise !', txt:'Passer voir Rose à l’aube (avant 8 h)', matin:true,
+     fin:'C’est toi ! Et ça, c’est l’île. Et ça, c’est moi qui te tiens la main. Le rond jaune, c’est le soleil, et le rond rouge, c’est le phare. Tu peux le garder pour toujours.', souv:['🖍️', 'Le dessin de Rose', 'Toi, l’île, le soleil et le phare, aux feutres.']}],
+  yuna:[
+    {t:'Le collier', dit:'Je fais des colliers avec ce que je trouve au fond de l’eau. Mais il me manque de jolis coquillages, ceux de la plage.', txt:'Apporter 6 🐚 à Yuna', give:{k:6},
+     fin:'Regarde ! Un collier pour chaque personne de l’île. Le tien a le coquillage le plus brillant. Évidemment.'},
+    {t:'Le lever de soleil', dit:'Le plus beau moment, c’est l’aube, quand le soleil sort de l’eau. Viens demain matin, très tôt, au bord de la mer.', txt:'Retrouver Yuna à l’aube (avant 8 h)', matin:true,
+     fin:'Tu as vu ? Pendant une seconde, la mer devient toute dorée. Mon père appelait ça « l’heure des perles ». C’est pour ça que je plonge.'},
+    {t:'La perle de mon père', dit:'Mon père était plongeur, lui aussi. Il connaissait Tomas, je crois. Tu peux lui demander s’il se souvient de lui ?', txt:'Demander à Tomas s’il se souvient du père de Yuna', visite:{chez:'tomas', mot:'Le père de Yuna ? Kenji ! Bien sûr ! Il plongeait plus longtemps que tout le monde. Un jour, il m’a dit qu’il avait caché une perle pour sa fille, « là où elle saura la trouver ». Dis-lui ça.'},
+     fin:'« Là où elle saura la trouver »… Sous le vieux quai ! C’est là qu’il m’apprenait à nager. Elle y était. Tiens, je veux que tu la gardes avec moi. Une perle pour deux.', souv:['🫧', 'La perle de Kenji', 'Cachée sous le vieux quai par le père de Yuna.']}],
+  germaine:[
+    {t:'La nouvelle boîte', dit:'Ma boîte aux lettres prend l’eau. Les lettres arrivent mouillées, et les nouvelles avec ! Il me faudrait du bois pour en faire une neuve.', txt:'Apporter 3 🪵 à Germaine', give:{b:3},
+     fin:'Une boîte toute neuve ! Les nouvelles arriveront sèches. Et je les lirai… euh, je les distribuerai plus vite.'},
+    {t:'La lettre sans adresse', dit:'J’ai reçu une lettre sans adresse. Juste écrit : « Pour la personne qui garde la lumière ». Ça ne peut être que pour Job. Tu la lui portes ?', txt:'Porter la lettre mystérieuse à Job', visite:{chez:'job', mot:'Pour moi ? … C’est l’écriture de l’ancien gardien de la pointe. Il dit qu’il viendra voir notre phare, cet été. Après quarante ans. Dis merci à Germaine.'},
+     fin:'Il va venir ? Après quarante ans de lettres ? Oh, il faut que je prévienne tout le monde. Enfin… je veux dire… c’est un secret, bien sûr.'},
+    {t:'Le journal de l’île', dit:'J’ai un aveu à te faire. Viens ce soir, quand tout le monde dort. C’est important.', txt:'Passer voir Germaine le soir', nuit:true,
+     fin:'Voilà : j’écris un journal. Le journal de l’île. Toutes les nouvelles, depuis le début. Ton arrivée, la première maison, le phare… Tiens, le premier numéro. C’est toi, en première page.', souv:['📰', 'Le premier journal de l’île', 'Écrit par Germaine. Tu es en première page.']}],
+  ondine:[
+    {t:'Les abeilles affamées', dit:'Mes abeilles sont fatiguées. Je voudrais semer des fleurs de blé autour des ruches. Tu aurais quelques grains ?', txt:'Apporter 4 🌾 à Ondine', give:{w:4},
+     fin:'Merci ! Elles bourdonnent déjà plus fort. Et celle-là, dans mes cheveux, elle dit merci aussi.'},
+    {t:'Le réveil des ruches', dit:'Le matin, les abeilles se réveillent toutes en même temps. Ça fait comme un orchestre. Viens écouter, très tôt.', txt:'Passer voir Ondine à l’aube (avant 8 h)', matin:true,
+     fin:'Tu entends ? Chaque ruche a sa note. Celle du fond chante toujours un peu faux. C’est ma préférée.'},
+    {t:'Le gâteau au miel', dit:'Lina et moi, on prépare quelque chose avec mon plus beau miel. Elle a besoin de savoir si tu es prête… enfin, si tu as faim. Va la voir !', txt:'Aller voir Lina pour le gâteau au miel', visite:{chez:'lina', mot:'Le gâteau au miel d’Ondine et moi ! Il est pour toi. Enfin, une part. Le reste, c’est pour moi. Je plaisante. Dis-lui qu’il est prêt !'},
+     fin:'Tu as goûté ? C’est le miel de la ruche qui chante faux. Le meilleur. Tiens, garde ce pot : c’est le tout premier miel de l’île.', souv:['🍯', 'Le premier pot de miel', 'Récolté par Ondine, dans la ruche qui chante faux.']}],
+  paloma:[
+    {t:'La laine de l’île', dit:'Je voudrais tricoter avec la laine de tes moutons. Une laine d’ici, qui sent la mer.', txt:'Apporter 2 🧶 à Paloma', give:{laine:2},
+     fin:'Elle est rêche, elle sent le sel, elle est parfaite. Je la tricote déjà, regarde, même en marchant.'},
+    {t:'Le bateau qui m’a amenée', dit:'Je ne t’ai jamais dit pourquoi je suis venue en bateau, toute seule. Viens ce soir. C’est plus facile à raconter la nuit.', txt:'Passer voir Paloma le soir', nuit:true,
+     fin:'J’avais un atelier, en ville. Il a fermé. J’ai pris le premier bateau, sans savoir où il allait. Il allait ici. Je crois que c’était le bon.'},
+    {t:'L’écharpe de l’île', dit:'Je tricote quelque chose de spécial. J’ai besoin de savoir la couleur préférée de quelqu’un… Yuna la connaît, demande-lui !', txt:'Demander à Yuna la couleur préférée de… toi', visite:{chez:'yuna', mot:'Ta couleur préférée ? Elle m’a demandé ça à moi ? J’ai dit « la couleur de la mer à l’aube ». Elle va bien trouver.'},
+     fin:'Voilà. Une écharpe avec toutes les couleurs de l’île : le bleu de la mer, le rouge du phare, le jaune du blé… Et un fil doré, pour l’aube. Elle est pour toi.', souv:['🧣', 'L’écharpe aux couleurs de l’île', 'Tricotée par Paloma, avec un fil doré pour l’aube.']}],
+  philippe:[
+    {t:'Les semailles', dit:'Le blé, c’est toute ma vie. Il me faut des grains pour le nouveau champ. Les meilleurs, ceux d’ici.', txt:'Apporter 6 🌾 à Philippe', give:{w:6},
+     fin:'Merci. Dans quelques jours, tout ça sera doré. Le blé, il faut juste lui laisser le temps.'},
+    {t:'L’aube au champ', dit:'Un fermier se lève tôt. Viens un matin, avant tout le monde. Je te montrerai le champ quand il y a encore la rosée.', txt:'Passer voir Philippe à l’aube (avant 8 h)', matin:true,
+     fin:'Tu vois, toutes ces gouttes sur les épis ? On dirait des perles. Ma femme disait ça. Elle aurait aimé l’île.'},
+    {t:'La première gerbe', dit:'Clémence me dit que j’ai changé, depuis qu’on est là. Va lui demander ce qu’elle veut dire. Moi, je ne vois pas.', txt:'Demander à Clémence ce qui a changé chez Philippe', visite:{chez:'clemence', mot:'Philippe ? Il sourit. Avant, en ville, il ne souriait plus. Ici, il siffle en travaillant. Il ne s’en rend même pas compte.'},
+     fin:'Je siffle ? … Oui. C’est vrai. Tiens, c’est la première gerbe de blé de l’île. Je l’avais gardée. Je crois qu’elle te revient.', souv:['🌾', 'La première gerbe', 'Le tout premier blé de l’île, gardé par Philippe.']}],
+  annick:[
+    {t:'Le grain des poules', dit:'Mes poules sont difficiles : elles ne veulent que le meilleur blé. Tu en aurais un peu ?', txt:'Apporter 5 🌾 à Annick', give:{w:5},
+     fin:'Regarde Huguette, elle danse. Elle danse quand elle est contente. Les autres sont jalouses.'},
+    {t:'La nouvelle poussine', dit:'Une poussine est née cette nuit ! Rose veut lui donner un nom, mais elle ne veut pas me dire lequel. Va lui demander, toi !', txt:'Demander à Rose le nom de la poussine', visite:{chez:'rose', mot:'Le nom de la poussine ? Je l’ai appelée comme toi ! Parce que tu es arrivé·e en premier, et elle aussi. Logique.'},
+     fin:'Comme toi ? Ha ! Bon, alors c’est officiel. Elle a déjà ton caractère, d’ailleurs : elle se lève tôt et elle construit des trucs dans la paille.'},
+    {t:'Le premier œuf', dit:'Ta poussine a grandi. Ce matin, elle va pondre son tout premier œuf. Viens à l’aube, il ne faut pas rater ça !', txt:'Passer voir Annick à l’aube (avant 8 h)', matin:true,
+     fin:'Le voilà ! Le premier œuf de ta poule. Il est tout petit et tout tordu. On ne le mange pas, hein ? On le garde. C’est un souvenir.', souv:['🐣', 'Le premier œuf de ta poule', 'Pondu par la poussine qui porte ton nom.']}],
+};
+/* qui doit être là pour qu'un moment puisse arriver (on va voir quelqu'un d'autre) */
+const habBesoin = ch => ch.visite ? [ch.visite.chez] : [];
+const hab = () => S.gxHab || (S.gxHab = {cur:null, done:{}, souv:[], last:0});
+const habNuit = () => { const h = heure(); return h >= 20.5 || h < 4.5; };
+const habAube = () => { const h = heure(); return h >= 4.5 && h < 8; };
+const habPret = who => { if (!amiOk(who) || !hasHouse(who)) return false; const q = ILO.q.p[who]; if (QPERS[who] && !(q && q.fini)) return false; return true; };
+function habTick(){ if (!S || !S.started) return; const H = hab();
+  if (H.cur){ const ch = HAB[H.cur.who] && HAB[H.cur.who][H.cur.k]; if (!ch){ H.cur = null; return; }
+    if (ch.ok && !H.cur.pret && ch.ok()){ H.cur.pret = true; save(); toast(`📖 Va voir ${PEOPLE[H.cur.who].name} !`, 2400); } return; }
+  if (Date.now() - (H.last || 0) < 360000 || Date.now() - (S.gxPalAt || 0) < 90000 || ILO.pop.length || jeuOuvert() || sayQ) return;
+  const cand = Object.keys(HAB).filter(w => { const n = H.done[w] || 0, ch = HAB[w][n]; return ch && habPret(w) && amiNiv(w) >= n + 1 && habBesoin(ch).every(o => S.met.includes(o) && amiOk(o)); });
+  if (!cand.length) return; const who = rpick(cand), k = H.done[who] || 0, ch = HAB[who][k];
+  H.cur = {who, k, t0:Date.now(), pret:false}; save();
+  direQ(who, ch.dit, `<p class="gx-sm">📖 <b>${ch.t}</b> · l’histoire de ${PEOPLE[who].name}, ${k + 1}/3</p><p class="gx-sm">📜 ${ch.txt}</p>`); }
+function habFin(){ const H = hab(), c = H.cur; if (!c) return; const who = c.who, ch = HAB[who][c.k]; H.cur = null; H.done[who] = c.k + 1; H.last = Date.now();
+  const pc = [3, 5, 8][c.k]; S.res.k = (S.res.k || 0) + pc; try { amiGagne(who, 3); } catch(e){} let r = `+${pc} 🐚`;
+  if (c.k === 2){ S.bonheur = bonheur() + 1; r = `☀️ +1 · ` + r; if (ch.souv && !H.souv.includes(who)) H.souv.push(who); }
+  try { sound('carillon'); } catch(e){} save(); renderRes(true); const h = homeOf(who); if (h != null) try { heartsAt(h); } catch(e){}
+  hideBulle(); direQ(who, ch.fin, `${ch.souv ? `<p>${ch.souv[0]} <b>${ch.souv[1]}</b><br><span class="gx-sm">Un souvenir pour ton album.</span></p>` : ''}<p class="gx-sm">📖 ${ch.t} · ${r}</p>`); }
+{ const _tp = tapPerson; tapPerson = function(who, surPlace, maison){ const H = S && S.gxHab, c = H && H.cur;
+  if (c){ const ch = HAB[c.who][c.k];
+    if (ch.visite && ch.visite.chez === who && !c.pret && c.who !== who){ c.pret = true; save(); say(who, '« ' + ch.visite.mot + ' »', {auto:9000}); setTimeout(() => toast(`📖 Retourne voir ${PEOPLE[c.who].name} !`, 2600), 1200); return; }
+    if (c.who === who){
+      if (c.pret) return habFin();
+      if (ch.give){ say(who, '« ' + ch.dit + ' »'); const box = $('bExtra'), l = D.createElement('div'); l.className = 'troc'; const b = D.createElement('button'); b.type = 'button'; b.innerHTML = `<span>Donner</span><b>${listeTxt(ch.give)}</b>`; b.disabled = !aTout(ch.give);
+        b.onclick = () => { if (!aTout(ch.give) || !hab().cur || hab().cur.who !== who) return; box.innerHTML = ''; donne(ch.give); habFin(); }; l.append(b); box.append(l); if (!aTout(ch.give)) setTimeout(() => hint(`Il te faut ${listeTxt(ch.give)}.`), 600); return; }
+      if (ch.nuit) return habNuit() ? habFin() : say(who, '« Reviens ce soir, quand il fait nuit. Pas avant ! »', {auto:5000});
+      if (ch.matin) return habAube() ? habFin() : say(who, '« Reviens très tôt le matin, à l’aube. Avant 8 h ! »', {auto:5000});
+      if (ch.visite) return say(who, `« Tu es passé·e voir ${PEOPLE[ch.visite.chez].name} ? »`, {auto:4000});
+    } }
+  return _tp.apply(this, arguments); }; }
+setInterval(() => { try { habTick(); } catch(e){ console.warn(e); } }, 4000);
+/* dans la liste des habitants : l'histoire en cours, et un bouton pour passer si on est coincé */
+{ const _oh = openHabitants; openHabitants = function(){ _oh.apply(this, arguments); const H = S.gxHab, c = H && H.cur; const sh = el('gxSheetC'); if (!sh) return;
+  const nb = Object.values((H && H.done) || {}).reduce((a, n) => a + n, 0), tot = Object.keys(HAB).length*3; let h = `<div class="gx-card"><b>📖 Les histoires des habitants</b> <span class="gx-sm">${nb}/${tot}</span>`;
+  if (c){ const ch = HAB[c.who][c.k]; h += `<div class="gx-sm" style="margin-top:4px"><b>${PEOPLE[c.who].name}</b> · ${ch.t} (${c.k + 1}/3)<br>📜 ${c.pret ? `C’est fait ! Va voir ${PEOPLE[c.who].name}.` : ch.txt}</div>`; if (Date.now() - c.t0 > 900000) h += `<button type="button" class="gx-skip" data-habskip="1">Passer ce moment</button>`; }
+  else h += `<div class="gx-sm" style="margin-top:4px">${nb >= tot ? 'Tu connais toutes leurs histoires. 💛' : 'Plus tu deviens ami·e avec quelqu’un, plus il ou elle te racontera son histoire.'}</div>`;
+  const d = D.createElement('div'); d.innerHTML = h + '</div>'; const back = sh.querySelector('h2'); if (back) back.after(d.firstChild); }; }
+el('gxSheetC').addEventListener('click', e => { if (e.target.closest('button[data-habskip]')){ habFin(); gxClose(); } });
+
+/* ================== 💌 LES LETTRES ==================
+   Une fois Germaine arrivée, une lettre glisse dans ta boîte presque chaque matin. Certaines racontent le passé de l'île. */
+const LETTRES = [
+  {de:'Germaine', t:'Bienvenue au courrier !', p:'Bonjour !\nÀ partir d’aujourd’hui, je t’apporterai tes lettres chaque matin. Ne t’inquiète pas, je ne les lis pas. Enfin, presque pas. Juste les enveloppes.\nGermaine, factrice (et pas curieuse du tout)'},
+  {de:'Ta tante Odile', t:'Des nouvelles du continent', p:'Ma chère,\nIci il pleut, le bus est en retard et le boulanger a encore augmenté ses croissants. Bref, rien de neuf. On dit que tu vis sur une île, maintenant ? Avec un phare ? Envoie-moi une photo. Et mets un pull, il paraît que le vent est fort.\nBises, Odile'},
+  {de:'Auguste, gardien du phare de la pointe', t:'Une lettre pour toi', p:'Bonjour,\nJob m’écrit depuis quarante ans et ne parle jamais de personne. Dans sa dernière lettre, il parlait de toi. Trois fois. Je voulais te dire merci. Tu ne sais pas à quel point c’est rare.\nAuguste'},
+  {de:'Gaspard', t:'Une carte postale', p:'Salut, l’insulaire !\nJe t’écris depuis un port où personne ne sait faire de crêpes. Une honte. J’ai trouvé des choses magnifiques pour toi. Je ne dis pas quoi. Je ne dis jamais quoi. C’est le métier.\nGaspard, marchand des mers'},
+  {de:'Une bouteille à la mer', t:'Un vieux papier', vieux:true, p:'… si quelqu’un trouve ce mot, sachez que le port de pierre était le plus beau de l’archipel. Les bateaux venaient de partout. Le soir, on dansait sur les quais. Je l’écris pour ne pas oublier…\n(la suite est effacée par l’eau)'},
+  {de:'Ta tante Odile', t:'J’ai vu ta photo', p:'Ma chère,\nJ’ai montré ta photo à tout le quartier. Madame Brun dit que ton île est plus belle que la sienne, en Bretagne. Elle est jalouse. Moi, je suis fière. Tu as l’air heureuse.\nBises, Odile\nPS : tu as mis un pull ?'},
+  {de:'Le grand-père de Job', t:'Une lettre oubliée', vieux:true, si:() => S.met.includes('job'), p:'À celui ou celle qui trouvera cette lettre,\nLe phare n’est pas qu’une lumière. C’est une promesse : tant qu’il brille, les gens reviennent. Un jour, l’île s’est vidée, et j’ai continué à l’allumer quand même. Pour personne. Si tu lis ça, c’est que j’ai eu raison.\nÉmile, gardien'},
+  {de:'Auguste, gardien du phare de la pointe', t:'Un secret sur Job', p:'Bonjour,\nTu veux savoir un secret ? Quand Job était petit, il avait peur du noir. Le petit-fils du gardien, peur du noir ! Son grand-père lui a appris à allumer le phare pour que la nuit ait moins peur de lui. Ne lui dis pas que je te l’ai dit.\nAuguste'},
+  {de:'Rose', t:'UNE LETTRE (SECRÈTE)', si:() => S.met.includes('rose'), p:'Coucou !\nC’est Rose. Je t’écris une lettre parce que Germaine a dit que les vraies amies s’écrivent. Voilà. Tu es ma vraie amie. Et ma poule préférée, c’est Huguette.\nRose (8 ans et demi)'},
+  {de:'Une bouteille à la mer', t:'Un autre vieux papier', vieux:true, p:'… la grande marée est montée trois jours. Le port de pierre a disparu sous l’eau. Les familles sont parties une à une, vers le continent. Seul le vieux gardien est resté. Il dit qu’un jour, quelqu’un reviendra. Personne ne le croit…'},
+  {de:'Gaspard', t:'Une autre carte postale', p:'Salut !\nJe suis passé au large de ton île l’autre nuit. Il y avait tellement de lumières que j’ai cru que c’était une ville. Avant, il n’y avait que le phare. Tu as fait du bon travail, l’insulaire.\nGaspard'},
+  {de:'Ta tante Odile', t:'Une grande nouvelle', p:'Ma chère,\nJ’ai pris ma décision : l’été prochain, je viens te voir. Je prendrai le bateau, même si j’ai le mal de mer. Garde-moi une chambre avec vue sur le phare. Et prépare des crêpes.\nBises, Odile'},
+  {de:'Auguste, gardien du phare de la pointe', t:'Je viens', si:() => (hab().done.germaine || 0) >= 2, p:'Bonjour,\nCet été, je viendrai voir votre phare. Ne le dites pas à Job, je veux voir sa tête. Quarante ans de lettres, et on ne s’est jamais vus. Vous croyez qu’il me reconnaîtra ?\nAuguste'},
+  {de:'Une bouteille à la mer', t:'Le dernier vieux papier', vieux:true, si:() => myst().lit, p:'… si la tour se rallume un jour, c’est que l’île s’est souvenue. Alors, à toi qui l’as rallumée : merci. Les gens d’avant te regardent, depuis les vagues.'},
+  {de:'Le village', t:'Une lettre signée par tout le monde', si:() => S.met.length >= 10, p:'Merci d’être venu·e.\nMerci pour les maisons, les chemins, le phare, les fêtes, les poules, les pains, les ricochets, les lampions et tout le reste.\nTu as fait d’un rocher dans la brume un endroit où on est bien.\nSigné : tout le monde (et Huguette)'},
+];
+const lets = () => S.gxLet || (S.gxLet = {recu:[], jour:0});
+function lettreHTML(k){ const l = LETTRES[k]; return `<div class="gx-lettre${l.vieux ? ' vieux' : ''}"><div class="gx-lde">${l.vieux ? '📜' : '💌'} De : ${l.de}</div><h3>${l.t}</h3>${l.p.split('\n').map(x => `<p>${x}</p>`).join('')}</div>`; }
+function lettreTick(){ if (!S || !S.started || !S.met.includes('germaine')) return; const L = lets(); if (L.jour === S.jour) return;
+  if (ILO.pop.length || jeuOuvert() || sayQ) return; const k = LETTRES.findIndex((l, j) => !L.recu.includes(j) && (!l.si || l.si())); L.jour = S.jour; if (k < 0){ save(); return; }
+  L.recu.push(k); save(); try { sound('jingle'); } catch(e){} ILO.pop.push(`<h2>💌 Une lettre !</h2>${lettreHTML(k)}<p class="gx-sm">Tu peux la relire dans l’album 📖.</p>`); }
+setInterval(() => { try { lettreTick(); } catch(e){ console.warn(e); } }, 5000);
+{ const st_ = D.createElement('style'); st_.textContent = `.gx-lettre{background:#fbf5e8;color:#3a3226;border-radius:12px;padding:12px 14px;margin:8px 0;box-shadow:inset 0 0 0 1px #e8dcc4;font-family:Georgia,'Fraunces',serif}.gx-lettre h3{margin:2px 0 8px;font-size:16px}.gx-lettre p{margin:0 0 6px;font-size:14px;line-height:1.45}.gx-lettre.vieux{background:#efe0bf;box-shadow:inset 0 0 0 1px #d4bd8a;font-style:italic}.gx-lde{font:600 12px system-ui;color:#8a7a60}.gx-souv{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line2)}.gx-souv span{font-size:26px}.gx-souv.no{opacity:.4}`; D.head.appendChild(st_); }
+
+/* ---------- l'album : deux pages de plus, les souvenirs et les lettres ---------- */
+openAlbum = function(tab){
+  const A = alb(), H = hab(), L = lets(); tab = tab || 'pl';
+  const tabs = [['pl', '🌸 Herbier', A.pl.length, PLANTES.length], ['coq', '🐚 Coquillages', A.coq.length, COQS.length], ['got', '✨ Objets', A.got.length, GASPARD_RARE.length], ['sou', '💛 Souvenirs', H.souv.length, Object.keys(HAB).length], ['let', '💌 Lettres', L.recu.length, LETTRES.length]];
+  let h = `<h2>📖 L’album</h2><div class="gx-tabs">${tabs.map(([k, n, a, b]) => `<button type="button" class="gx-tab${k === tab ? ' on' : ''}" data-tab="${k}">${n} <small>${a}/${b}</small></button>`).join('')}</div>`;
+  if (tab === 'sou') h += Object.keys(HAB).map(w => { const s = HAB[w][2].souv; return H.souv.includes(w) ? `<div class="gx-souv"><span>${s[0]}</span><div><b>${s[1]}</b><div class="gx-sm">${s[2]}</div></div></div>` : `<div class="gx-souv no"><span>❔</span><div><b>?</b><div class="gx-sm">L’histoire de ${PEOPLE[w] ? PEOPLE[w].name : '…'}</div></div></div>`; }).join('');
+  else if (tab === 'let') h += L.recu.length ? L.recu.slice().reverse().map(k => lettreHTML(k)).join('') : `<p class="gx-sm">Pas encore de lettre. Quand Germaine sera là, elle t’apportera le courrier chaque matin.</p>`;
+  else { h += `<div class="gx-alb">`;
+    if (tab === 'pl') h += PLANTES.map(p => A.pl.includes(p.id) ? `<div><img src="${plURL(p)}"><b>${p.nom}</b></div>` : `<div class="no"><img src="${plURL(p)}"><b>?</b></div>`).join('');
+    if (tab === 'coq') h += COQS.map(q => A.coq.includes(q.id) ? `<div><img src="${coqURL(q)}"><b>${q.nom}</b></div>` : `<div class="no"><img src="${coqURL(q)}"><b>?</b></div>`).join('');
+    if (tab === 'got') h += GASPARD_RARE.map(([id]) => { const t = toolOf(id); const c = D.createElement('canvas'); c.width = 16; c.height = 20; try { drawIconTo(t, c); } catch(e){}
+      return A.got.includes(id) ? `<div><img src="${c.toDataURL()}"><b>${t.name}</b></div>` : `<div class="no"><img src="${c.toDataURL()}"><b>?</b></div>`; }).join('');
+    h += `</div><p class="gx-sm">Chaque collection complète : ☀️ +2 et 20 🐚.</p>`; }
+  gxSheet(h);
+};
+
+/* ================== ✨ LES SURPRISES : baleine, étoile filante, arc-en-ciel, bateau égaré ================== */
+const EV = {cur:null, meteo:weather, t:0};
+const evs = () => S.gxEv || (S.gxEv = {jour:-1, n:0, vu:{}});
+function evLance(k){ const E_ = evs(); E_.jour = S.jour; E_.n++; const cx = (camX + vw()/2)/T, cy = (camY + vh()/2)/T;
+  if (k === 'baleine'){ let best = null; for (let r = 4; r < 14 && best == null; r++) for (let a = 0; a < 16; a++){ const x = Math.round(cx + Math.cos(a/16*6.28)*r), y = Math.round(cy + Math.sin(a/16*6.28)*r), i = y*N + x;
+      if (x > 2 && y > 2 && x < N - 3 && y < N - 3 && G[i] === 'w' && !fogAt(x, y) && !near8(i, j => G[j] !== 'w') && !near8(i + 1, j => G[j] !== 'w')){ best = i; break; } }
+    if (best == null) return false; EV.cur = {k, at:best, t0:now, dur:50000}; toast('🐋 Une baleine, juste au large ! Touche-la ✋', 4000); return true; }
+  if (k === 'etoile'){ EV.cur = {k, t0:now, dur:22000}; toast('🌠 Une étoile filante ! Touche vite l’écran pour faire un vœu.', 4000); return true; }
+  if (k === 'arc'){ EV.cur = {k, t0:now, dur:45000}; const land = mainLandSet(), plage = i => land[i] && G[i] === 's' && !O[i] && near8(i, j => G[j] === 'w') && !fogAt(i % N, (i/N)|0); const n = spawnAround('ȿ', 2, plage);
+    toast(`🌈 Un arc-en-ciel ! Il paraît qu’un trésor attend à son pied…${n.length ? ' Regarde sur la plage !' : ''}`, 4500); forceDraw = true; return true; }
+  if (k === 'bateau'){ if (!grandFait('phare')) return false; ILO.pop.push(`<h2>⛵ Un bateau égaré !</h2><p>Dans la brume du soir, Job a repéré un petit voilier qui tourne en rond, au large.</p><p>« Il ne voit plus la côte. Fais briller le phare de toutes ses forces ! »</p>`);
+    setTimeout(() => gxPop(`<h2>🔦 Le phare</h2><p>Faire tourner la grande lumière pour guider le bateau ?</p>`, [['Allumer en grand !', 'ok', () => evBateau()], ['Plus tard', 'no', () => { EV.cur = null; }]]), 200); EV.cur = {k, t0:now, dur:120000}; return true; }
+  return false; }
+function evBateau(){ try { sound('carillon'); } catch(e){} EV.cur = null; S.res.k = (S.res.k || 0) + 6; S.res.b = (S.res.b || 0) + 5; S.res.p = (S.res.p || 0) + 3; save(); renderRes(true);
+  setTimeout(() => ILO.pop.push(`<h2>⛵ Sauvés !</h2><p>Le voilier a suivi la lumière jusqu’au port. À bord, deux marins épuisés et très reconnaissants.</p><p>« Sans votre phare, on dérivait jusqu’au matin. Tenez, c’est tout ce qu’on a, mais c’est de bon cœur. »</p><p>+6 🐚 · +5 🪵 · +3 🪨</p>`), 1500); }
+function evTick(){ if (!S || !S.started || jeuOuvert()) return; const h = heure(), E_ = evs();
+  if (EV.meteo === 'pluie' && weather !== 'pluie' && weather !== 'tempete' && h > 7 && h < 19 && !EV.cur && E_.jour !== S.jour){ EV.meteo = weather; if (Math.random() < 0.6) evLance('arc'); return; } EV.meteo = weather;
+  if (EV.cur && now - EV.cur.t0 > EV.cur.dur){ EV.cur = null; forceDraw = true; }
+  if (EV.cur || E_.jour === S.jour || ILO.pop.length || sayQ || S.met.length < 3 || Math.random() > 0.035) return;
+  const possibles = []; if (h > 8 && h < 18 && weather !== 'tempete') possibles.push('baleine'); if ((h > 21 || h < 4) && weather === 'soleil') possibles.push('etoile'); if (h > 18 && h < 22 && grandFait('phare')) possibles.push('bateau');
+  if (possibles.length) evLance(rpick(possibles)); }
+setInterval(() => { try { evTick(); } catch(e){ console.warn(e); } }, 30000);
+function evDessin(){ const c = EV.cur; if (!c) return; const t = (now - c.t0)/1000;
+  if (c.k === 'baleine'){ const [x, y] = xy(c.at), ox = x*T, oy = y*T + 8, ph = (t % 9)/9, sort = ph < 0.6;
+    if (sort){ const up = Math.sin(ph/0.6*Math.PI); R(ox - 6, oy + 3, 22, 1, 'rgba(255,255,255,.35)'); if (up > 0.15){ R(ox - 4, oy + 2 - Math.round(up*3), 18, Math.round(up*3) + 1, '#3a4e6a'); R(ox - 2, oy + 1 - Math.round(up*3), 12, 1, '#5a7090'); R(ox + 9, oy + 1 - Math.round(up*3), 1, 1, '#1b1b2a'); }
+      if (ph > 0.15 && ph < 0.45){ const s = Math.round((ph - 0.15)*30); for (let k = 0; k < 4; k++) R(ox + 6 - 2 + k, oy - 3 - s - (k % 2), 1, 2, 'rgba(240,250,255,.85)'); R(ox + 5, oy - 2 - s, 4, 1, 'rgba(240,250,255,.6)'); } }
+    else { const q = (ph - 0.6)/0.4; if (q < 0.6){ const hh = Math.round(Math.sin(q/0.6*Math.PI)*6); R(ox + 3, oy - hh, 2, hh + 1, '#3a4e6a'); R(ox, oy - hh - 1, 4, 2, '#3a4e6a'); R(ox + 4, oy - hh - 1, 4, 2, '#3a4e6a'); R(ox - 4, oy + 2, 18, 1, 'rgba(255,255,255,.4)'); } } }
+  if (c.k === 'etoile'){ const p = (t % 5)/1.2; if (p < 1){ const sx = camX + vw()*0.85 - p*vw()*0.5, sy = camY + vh()*0.12 + p*vh()*0.18; for (let k = 0; k < 14; k++) R(Math.round(sx + k*2.5), Math.round(sy - k*0.9), 2, 1, `rgba(255,250,220,${(1 - k/14).toFixed(2)})`); R(Math.round(sx) - 1, Math.round(sy) - 1, 3, 3, '#fffbe8'); } }
+  if (c.k === 'arc'){ const a = Math.min(1, t/4, (c.dur/1000 - t)/6)*0.28; if (a <= 0) return; const cx = camX + vw()*0.5, cy = camY + vh()*0.95, r0 = vw()*0.6; const cols = ['#e8506a', '#f2a04e', '#f2d04e', '#6ac06a', '#5a9ad8', '#9a7ac8'];
+    for (let b = 0; b < 6; b++){ const r = r0 - b*4; for (let k = 0; k <= 120; k++){ const an = Math.PI + k/120*Math.PI, X = cx + Math.cos(an)*r, Y = cy + Math.sin(an)*r*0.75; C.globalAlpha = a; R(Math.round(X), Math.round(Y), 4, 4, cols[b]); } } C.globalAlpha = 1; } }
+{ const _dh = drawHearts; drawHearts = function(){ _dh.apply(this, arguments); try { evDessin(); } catch(e){} }; }
+{ const _h = handAt; handAt = function(i){ const c = EV.cur;
+  if (c && c.k === 'baleine' && cheb(i, c.at) <= 2){ EV.cur = null; const E_ = evs(), prem = !E_.vu.baleine; E_.vu.baleine = (E_.vu.baleine || 0) + 1; S.res.k = (S.res.k || 0) + 5; if (prem) S.bonheur = bonheur() + 1; save(); renderRes(true); try { sound('carillon'); } catch(e){}
+    return gxPop(`<h2>🐋 Une baleine !</h2><p>Elle souffle un grand jet d’eau, te regarde d’un œil tranquille, puis replonge en douceur.</p><p>Sur la plage, tout le village est sorti pour la voir.${S.met.includes('job') ? ' Même Job a les larmes aux yeux : « Je te l’avais dit, qu’on en verrait une ! »' : ''}</p><p>+5 🐚${prem ? ' · ☀️ +1' : ''}</p>`); }
+  if (c && c.k === 'etoile'){ EV.cur = null; return gxPop(`<h2>🌠 Fais un vœu !</h2><p>L’étoile file au-dessus du phare. Vite, un vœu :</p>`, [['🏡 Pour le village', 'ok', () => { S.bonheur = bonheur() + 1; save(); renderRes(true); toast('🌠 Le village sera heureux. ☀️ +1', 2600); }], ['🎣 Une bonne pêche', '', () => { S.res.poisson = (S.res.poisson || 0) + 4; save(); renderRes(true); toast('🌠 Des poissons plein les filets ! +4 🐟', 2600); }], ['🐚 Un petit trésor', '', () => { S.res.k = (S.res.k || 0) + 8; save(); renderRes(true); toast('🌠 +8 🐚', 2600); }]]); }
+  return _h(i); }; }
+
+/* ================== 🍋 LE VERGER : des citronniers, des citrons, et la citronnade du café ================== */
+const CITR = 'Ϙ';
+TOOLS.push({id:CITR, kind:'obj', name:'Citronnier', group:'Nature'});
+COST[CITR] = {b:2, k:4};
+HAUT1.add(CITR);
+PROTEGE[CITR] = '🍋 Un citronnier. Touche-le avec la main ✋ pour cueillir ses citrons.';
+RES.citron = ['🍋', 'citron', 'citrons'];
+const citr = () => S.gxCit || (S.gxCit = {});
+const CIT_POUSSE = 8*60000, CIT_FRUIT = 5*60000;
+function citEtat(i){ const C_ = citr(); let c = C_[i]; if (!c){ c = C_[i] = {at:Date.now(), f:0, ft:Date.now()}; } const age = Date.now() - c.at; if (age < CIT_POUSSE) return {jeune:true, c};
+  if (c.f < 3 && Date.now() - c.ft > CIT_FRUIT){ c.f = Math.min(3, c.f + Math.floor((Date.now() - c.ft)/CIT_FRUIT)); c.ft = Date.now(); } return {jeune:false, c}; }
+function drawCitronnier(ox, oy, i){ const {jeune, c} = citEtat(i);
+  R(ox+3, oy+14, 11, 2, 'rgba(0,0,0,.16)');
+  if (jeune){ R(ox+7, oy+8, 2, 7, '#7a5434'); R(ox+4, oy+4, 8, 5, '#4f8a3a'); R(ox+5, oy+3, 6, 1, '#6aa85a'); R(ox+5, oy+5, 2, 1, '#8ac06a'); return; }
+  R(ox+7, oy+9, 3, 6, '#7a5434'); R(ox+7, oy+9, 1, 6, '#9a6e44');
+  R(ox+2, oy+1, 13, 9, '#3f7a3a'); R(ox+1, oy+3, 15, 5, '#3f7a3a'); R(ox+3, oy, 11, 1, '#3f7a3a'); R(ox+3, oy+1, 9, 2, '#5a9a4a'); R(ox+2, oy+3, 4, 2, '#5a9a4a'); R(ox+4, oy+1, 3, 1, '#8ac06a'); R(ox+12, oy+6, 3, 2, '#2f6a2a');
+  const pos = [[4, 5], [11, 3], [8, 7]]; for (let k = 0; k < c.f; k++){ const [a, b] = pos[k]; R(ox+a, oy+b, 2, 2, '#f2d04e'); R(ox+a, oy+b, 1, 1, '#fff2a0'); }
+  for (const [a, b] of [[6, 3], [10, 6], [13, 4]]) R(ox+a, oy+b, 1, 1, '#f4efe6'); }
+{ const _d = drawObject; drawObject = function(o, ox, oy, x, y){ if (o === CITR) return drawCitronnier(ox, oy, y*N + x); return _d.apply(this, arguments); }; }
+{ const _h = handAt; handAt = function(i){ const [x, y] = xy(i); if (O[i] === CITR && !fogAt(x, y) && !blockedAt(i)){ const {jeune, c} = citEtat(i);
+    if (jeune) return hint(`🌱 Le citronnier pousse encore… (${Math.ceil((CIT_POUSSE - (Date.now() - c.at))/60000)} min)`);
+    if (!c.f) return hint('🍋 Pas encore de citron. Ils mûrissent tout doucement.'); const n = c.f; c.f = 0; c.ft = Date.now(); S.res.citron = (S.res.citron || 0) + n; try { iUp('citron', n); } catch(e){} save(); renderRes(true); forceDraw = true; try { sound('ramasse'); } catch(e){} try { heartsAt(i); } catch(e){}
+    return toast(`🍋 +${n} citron${n > 1 ? 's' : ''} !${S.res.citron >= 3 && O.includes('2') ? ' Tu peux faire une citronnade au café ☕.' : ''}`, 2200); }
+  return _h(i); }; }
+setInterval(() => { try { if (S && S.started && !unlocked(CITR) && O.includes('2') && !jeuOuvert()){ unlock(CITR, true); ILO.pop.push(`<h2>🍋 Des citronniers !</h2><p>Gaspard a laissé une caisse de jeunes plants devant le café, avec un mot : « Pour la terrasse. Un café sans citronnade, c’est pas un café. »</p><p class="gx-sm">Plante des citronniers (dans la nature 🌿) et cueille leurs citrons pour faire des citronnades au café.</p>`); }
+  if (S && S.gxCit) for (const k of Object.keys(S.gxCit)) if (O[+k] !== CITR) delete S.gxCit[k]; } catch(e){} }, 5000);
+function citronnade(){ if ((S.res.citron || 0) < 3) return hint('🍋 Il te faut 3 citrons.'); const C_ = S.gxCitJ || (S.gxCitJ = {jour:-1});
+  if (C_.jour === S.jour) return hint('🍋 Le village a déjà bu sa citronnade aujourd’hui. Demain !'); C_.jour = S.jour; S.res.citron -= 3; const qui = villois(); for (const w of qui) try { amiGagne(w, 1); } catch(e){}
+  S.res.k = (S.res.k || 0) + 6; iUp('citronnade'); save(); renderRes(true); try { sound('jingle'); } catch(e){}
+  gxPop(`<h2>🍋 La citronnade !</h2><p>Un grand pichet bien frais sur la terrasse du café. ${qui.length ? `${PEOPLE[rpick(qui)].name} lève son verre : « À l’île ! »` : ''}</p><p>Tout le monde trinque · 💛 pour chacun · +6 🐚</p>`); }
+{ const _bp = batPop; batPop = function(i){ _bp.apply(this, arguments); if (O[i] !== '2' || !unlocked(CITR) || !batEl) return; const row = batEl.querySelector('.bld-row'); if (!row) return;
+  const b = D.createElement('button'); b.type = 'button'; b.className = 'vig'; b.append(vigIcone('tasse')); const s = D.createElement('span'); s.textContent = 'Citronnade'; b.append(s); const p = D.createElement('i'); p.textContent = '3 🍋'; b.append(p);
+  b.onclick = e => { e.stopPropagation(); batPopHide(); citronnade(); }; row.insertBefore(b, row.children[1] || null); }; }
+
+/* ================== 🎯 LE DÉFI DU JOUR, dans la salle de jeux ================== */
+function defiJour(){ const g = SJ[(S.jour*7 + 3) % SJ.length]; return {g, but:g.seuils[1]}; }
+{ const _os = openSalle; openSalle = function(){ _os.apply(this, arguments); const sh = el('gxSheetC'); if (!sh) return; const {g, but} = defiJour(), R_ = sj(), fait = R_.defi === S.jour;
+  const d = D.createElement('div'); d.className = 'gx-card'; d.innerHTML = `<b>🎯 Défi du jour</b><div class="gx-sm" style="margin-top:3px">${g.ico} <b>${g.nom}</b> : ${g.bas ? `en moins de ${sjVal(g, but)}` : `atteindre ${sjVal(g, but)}`}${fait ? ' · ✅ réussi !' : ' · +8 🐚'}</div>`;
+  const h2 = sh.querySelector('h2'); if (h2) h2.after(d); }; }
+{ const _f = sjFin; sjFin = function(id, v){ const was = MG.fini; _f.apply(this, arguments); if (was) return; const {g, but} = defiJour(), R_ = sj();
+  if (g.id === id && R_.defi !== S.jour && v > 0 && (g.bas ? v <= but : v >= but)){ R_.defi = S.jour; S.res.k = (S.res.k || 0) + 8; save(); renderRes(true); setTimeout(() => toast('🎯 Défi du jour réussi ! +8 🐚', 3000), 900); } }; }
+
+/* ================== 🌅 L'ÉPILOGUE, puis les saisons qui continuent ================== */
+function epiTick(){ if (!S || !S.started || S.gxEpi || jeuOuvert() || ILO.pop.length || sayQ) return; if (palierN() < PALIERS.length || !myst().lit || Date.now() - (S.gxPalAt || 0) < 180000) return;
+  S.gxEpi = {t:Date.now()}; save(); const qui = villois();
+  ILO.pop.push(`<h2>💌 Une dernière lettre</h2><div class="gx-lettre"><div class="gx-lde">💌 De : Auguste, gardien du phare de la pointe</div><h3>Je suis arrivé</h3><p>Je suis au port. J’ai vu la lumière de votre tour depuis la mer, et celle du phare, et toutes les fenêtres allumées. Quarante ans que j’attendais de voir ça.</p><p>Dites à Job de descendre. Et préparez une fête : il paraît que vous savez faire.</p><p>Auguste</p></div>`);
+  ILO.pop.push(`<h2>🎉 La grande fête des îles</h2><p>Le soir venu, tout l’archipel est réuni sur la place. Job et Auguste se serrent la main pendant une minute entière, sans rien dire. Puis ils éclatent de rire.</p><p>${qui.includes('lina') ? 'Lina a fait un gâteau à trois étages. ' : ''}${qui.includes('tomas') ? 'Tomas raconte, encore, l’histoire du galet. ' : ''}${qui.includes('rose') ? 'Rose danse avec Huguette. ' : ''}Et quelqu’un a sorti des lanternes…</p>`);
+  ILO.pop.push(`<h2>🏮 Les lanternes</h2><p>« À toi de lancer la première ! »</p><span data-epi-lant></span>`); S.gxEpi.lant = true; save(); }
+setInterval(() => { try { epiTick(); const pe = el('gxPop'), E_ = S && S.gxEpi; if (!E_ || !E_.lant || !pe) return; if (!pe.hidden && pe.querySelector('[data-epi-lant]')) E_.vu = true;
+  if (E_.vu && pe.hidden && !jeuOuvert()){ E_.lant = false; E_.vu = false; E_.fete = true; save(); mgOuvre(JEU_LANT); } } catch(e){ console.warn(e); } }, 1500);
+{ const _mf = mgFerme; mgFerme = function(){ const ep = S && S.gxEpi && S.gxEpi.fete && MG.jeu === JEU_LANT; _mf.apply(this, arguments); if (!ep) return; S.gxEpi.fete = false; S.gxEpi.fini = true; S.bonheur = bonheur() + 3; save(); renderRes(true);
+  ILO.pop.push(`<h2>🌅 Et après ?</h2><p>Les lanternes s’éloignent vers le large. Job pose une main sur ton épaule : « Tu sais, une île, ce n’est jamais fini. Il y a toujours une saison qui arrive. »</p><p>☀️ +3 · Merci d’avoir joué jusqu’ici. 💛</p><p class="gx-sm">À chaque nouvelle saison, les habitants auront maintenant trois envies pour toi (dans 📜 Les habitants).</p>`); }; }
+const SAIS_BUTS = {
+  printemps:[['Planter 3 citronniers', () => cnt(CITR), 3, true], ['Gagner 3 ☀️', () => bonheur(), 3, true], ['Jouer 3 parties à la salle de jeux', () => Object.values(sj().n).reduce((a, b) => a + b, 0), 3, true]],
+  ete:[['Cueillir 9 citrons', () => istat().citron || 0, 9, true], ['Servir 2 citronnades', () => istat().citronnade || 0, 2, true], ['Gagner 3 ☀️', () => bonheur(), 3, true]],
+  automne:[['Livrer 3 commandes', () => istat().cmd || 0, 3, true], ['Gagner 3 ☀️', () => bonheur(), 3, true], ['Jouer 3 parties à la salle de jeux', () => Object.values(sj().n).reduce((a, b) => a + b, 0), 3, true]],
+  hiver:[['Gagner 4 ☀️', () => bonheur(), 4, true], ['Livrer 2 commandes', () => istat().cmd || 0, 2, true], ['Servir 1 citronnade', () => istat().citronnade || 0, 1, true]]};
+const SAIS_NOM = {printemps:'🌸 Les envies du printemps', ete:'☀️ Les envies de l’été', automne:'🍂 Les envies de l’automne', hiver:'❄️ Les envies de l’hiver'};
+function saisTick(){ if (!S || !S.gxEpi || !S.gxEpi.fini || !SAIS_BUTS[season]) return; const Z = S.gxSais;
+  if (!Z || Z.s !== season){ S.gxSais = {s:season, base:SAIS_BUTS[season].map(b => b[1]()), fait:false}; save(); toast(`${SAIS_NOM[season]} : les habitants ont de nouvelles envies !`, 3500); return; }
+  if (!Z.fait && SAIS_BUTS[season].every((b, k) => b[1]() - Z.base[k] >= b[2])){ Z.fait = true; S.res.k = (S.res.k || 0) + 15; S.bonheur = bonheur() + 1; save(); renderRes(true); ILO.pop.push(`<h2>${SAIS_NOM[season]}</h2><p>Toutes les envies de la saison sont réalisées ! Le village te remercie.</p><p>☀️ +1 · +15 🐚</p>`); } }
+setInterval(() => { try { saisTick(); } catch(e){} }, 6000);
+{ const _oh = openHabitants; openHabitants = function(){ _oh.apply(this, arguments); const Z = S.gxSais; if (!Z || !SAIS_BUTS[Z.s] || !S.gxEpi || !S.gxEpi.fini) return; const sh = el('gxSheetC'); if (!sh) return;
+  const d = D.createElement('div'); d.className = 'gx-card'; d.innerHTML = `<b>${SAIS_NOM[Z.s]}</b>${Z.fait ? ' <span class="gx-sm">✅</span>' : ''}` + SAIS_BUTS[Z.s].map((b, k) => { const v = Math.min(b[2], b[1]() - Z.base[k]); return `<div class="gx-sm">${v >= b[2] ? '✅' : '◻️'} ${b[0]} (${Math.max(0, v)}/${b[2]})</div>`; }).join('');
+  const h2 = sh.querySelector('h2'); if (h2) h2.after(d); }; }
+
 /* ================== ⛵ TOMAS FAIT DES TOURS DE BATEAU ================== */
 /* la journée, de temps en temps, Tomas monte dans sa barque et longe la côte, puis revient l'amarrer */
 const TOURB = {on:false, path:[], i:0, k:-1, f:0, prochain:0, sel:0};
@@ -13536,7 +13836,7 @@ function tourFin(w){ TOURB.on = false; forceDraw = true; if (!w) return; w.mer =
 { const _tp = tapPerson; tapPerson = function(who){ if (who === 'tomas' && TOURB.on){ try { sound('merci'); } catch(e){} const L = ['« Je fais le tour de l’île, je reviens vite ! »', '« Ohé ! La mer est belle aujourd’hui ! »', '« Je regarde où sont les bancs de sardines. »', '« Rien de tel qu’un petit tour en barque ! »'];
   toast(`⛵ Tomas te fait signe : ${L[(TOURB.sel++) % L.length]}`, 3200); const pj = S.amiParle || (S.amiParle = {}); if (pj.tomas !== S.jour){ pj.tomas = S.jour; try { amiGagne('tomas', 1); } catch(e){} } return; } return _tp.apply(this, arguments); }; }
 
-window.gxDebug = {FA, SJ, sjLance, openSalle, SALLE, tentesRange, TOURB, tourChemin, TUC, jar, grSpr, chapSuivant, enclosDe, lesEnclos, rangerTroupeau, menuFerme, JEU_PLONGEE, vieuxPortPlace, plonge, barqueRepare, kofiEtabli, etabliRepare, tomasMaisonTick, bulleRue, AG, animalSous, versMonde, SON, aniDraw, openFleur, openRace, startRace, openCanoe, openVerre, openGrenier, mgOuvre, JEU_LANT, openLanternes, JEU_CIEL, JEU_MAREE, JEU_CERF, MG, lanceJeu, openVoyage, visiteurTick, suiveurId, mesAnimaux, demolirRuine, TX, txChoix, boutCheck, passerTemps, kofiEtabli, gxPop, fete, planFete, chezSoi, dehors, dedans, RG, MISSIONS, mis, missionsTick, ouvreCarnet, prendrePhoto, photoPortrait, photoAnimal, photos, enqueteHTML, barqueTomas, compNaissance, menuAnimal, openPerso, openVerre, VR, PC, comp, FX, cadeauCompagnon, toquer, discuter, phraseDe, choixPhare, commencePlace, placeAuto, poseChantier, jobTick, chatTick, maisonIle, ILO, QPERS, grands, ouvreChantier, livrer, openGrand, openBat, openHabitants, openBoutique, openProduits, achete, vendre, prods, vets, porter, offrirA, cmds, livrerCmd, nouvelleCmd, questsTick, iloTick, passerEtape, donnerEtape, arriveePerso, trouveTick, placeGrand, ani, animauxTick, aniAt, caresse, naitre, openLanternes, ln, fete, planFete, feteTick, feteMatin, enFete, openAlbum, planteTick, cueillir, tempete, tempeteTick, reparer, alb, PLANTES, COQS, openRang, rangTick, rg, rst, defisTick, noelTick, dst, stats, openFleur, openGrenier, ruinesTick, fl, gr, finMystere, croixTick, creuser, archMatin, openCanoe, cn, openRace, race, startRace, openBroc, openVillage, PALIERS, palierTick, findClue, towerTap, addBrume, sow, ITEM};
+window.gxDebug = {FA, gxClose, myst, HAB, hab, habTick, habFin, LETTRES, lets, lettreTick, EV, evLance, CITR, citEtat, citronnade, defiJour, epiTick, saisTick, SJ, sjLance, openSalle, SALLE, tentesRange, TOURB, tourChemin, TUC, jar, grSpr, chapSuivant, enclosDe, lesEnclos, rangerTroupeau, menuFerme, JEU_PLONGEE, vieuxPortPlace, plonge, barqueRepare, kofiEtabli, etabliRepare, tomasMaisonTick, bulleRue, AG, animalSous, versMonde, SON, aniDraw, openFleur, openRace, startRace, openCanoe, openVerre, openGrenier, mgOuvre, JEU_LANT, openLanternes, JEU_CIEL, JEU_MAREE, JEU_CERF, MG, lanceJeu, openVoyage, visiteurTick, suiveurId, mesAnimaux, demolirRuine, TX, txChoix, boutCheck, passerTemps, kofiEtabli, gxPop, fete, planFete, chezSoi, dehors, dedans, RG, MISSIONS, mis, missionsTick, ouvreCarnet, prendrePhoto, photoPortrait, photoAnimal, photos, enqueteHTML, barqueTomas, compNaissance, menuAnimal, openPerso, openVerre, VR, PC, comp, FX, cadeauCompagnon, toquer, discuter, phraseDe, choixPhare, commencePlace, placeAuto, poseChantier, jobTick, chatTick, maisonIle, ILO, QPERS, grands, ouvreChantier, livrer, openGrand, openBat, openHabitants, openBoutique, openProduits, achete, vendre, prods, vets, porter, offrirA, cmds, livrerCmd, nouvelleCmd, questsTick, iloTick, passerEtape, donnerEtape, arriveePerso, trouveTick, placeGrand, ani, animauxTick, aniAt, caresse, naitre, openLanternes, ln, fete, planFete, feteTick, feteMatin, enFete, openAlbum, planteTick, cueillir, tempete, tempeteTick, reparer, alb, PLANTES, COQS, openRang, rangTick, rg, rst, defisTick, noelTick, dst, stats, openFleur, openGrenier, ruinesTick, fl, gr, finMystere, croixTick, creuser, archMatin, openCanoe, cn, openRace, race, startRace, openBroc, openVillage, PALIERS, palierTick, findClue, towerTap, addBrume, sow, ITEM};
 })();
 
 /* ---------- le démarrage : la page d'accueil, puis l'île ---------- */
